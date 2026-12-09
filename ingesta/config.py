@@ -1,0 +1,72 @@
+"""Configuración de la ingesta: metadatos por documento y parámetros de chunking por tipo.
+
+Decisión de diseño: los metadatos van en un manifiesto explícito (un diccionario) en lugar de
+adivinarlos con expresiones regulares. Es más fiable y es lo que haría un equipo real: el
+manifiesto vive en el repositorio y se revisa como cualquier otro cambio.
+"""
+from pathlib import Path
+
+RAIZ = Path(__file__).resolve().parent.parent
+DIR_PDFS = RAIZ / "data" / "pdfs"
+DIR_INDICE = RAIZ / "chroma_db"          # se puede cambiar con la variable INDEX_DIR
+NOMBRE_COLECCION = "todoclima"
+MODELO_EMBEDDINGS = "text-embedding-3-small"
+
+# --------------------------------------------------------------------------------------
+# Chunking por tipo de documento.
+# Los tamaños están en CARACTERES (aprox. 1 token ≈ 4 caracteres en español):
+#   600 caracteres ≈ 150 tokens; 1200 ≈ 300 tokens; 2000 ≈ 500 tokens.
+# El solapamiento (overlap) es el trozo repetido entre chunks contiguos para no cortar una idea.
+# --------------------------------------------------------------------------------------
+CHUNKING = {
+    # Cada pregunta con su respuesta es una unidad completa: se corta justo antes de cada "¿"
+    # y no hace falta solapamiento, porque mezclar dos preguntas confundiría la búsqueda.
+    "faq": dict(chunk_size=600, chunk_overlap=0,
+                separators=["\n¿", "\n", " ", ""], is_separator_regex=False),
+    # Políticas: se corta por apartados numerados ("1. Objeto", "2. Días...").
+    "politica": dict(chunk_size=900, chunk_overlap=120,
+                     separators=[r"\n(?=\d+\. )", "\n", " ", ""], is_separator_regex=True),
+    # Manuales: documentos largos con tablas y pasos. Chunks grandes y solapamiento ~13 %.
+    "manual": dict(chunk_size=1500, chunk_overlap=200,
+                   separators=[r"\n(?=\d+\. )", r"\n(?=\d+\.\d+ )", "\n", " ", ""],
+                   is_separator_regex=True),
+    # Contrato: se corta por cláusulas para no partir una cláusula por la mitad.
+    "contrato": dict(chunk_size=1500, chunk_overlap=150,
+                     separators=[r"\n(?=Cláusula \d+)", "\n", " ", ""], is_separator_regex=True),
+    # Hoja escaneada: una sola página corta; un único chunk grande.
+    "garantia": dict(chunk_size=2000, chunk_overlap=0,
+                     separators=["\n\n", "\n", " ", ""], is_separator_regex=False),
+}
+
+# --------------------------------------------------------------------------------------
+# Manifiesto de metadatos. "vigente" permite filtrar versiones antiguas en la consulta.
+# --------------------------------------------------------------------------------------
+DOCUMENTOS = {
+    "faq_atencion_cliente.pdf": dict(
+        tipo="faq", titulo="FAQ de atención al cliente", departamento="Atención al cliente",
+        version="3", fecha="2026-01-15", vigente=True),
+    "politica_vacaciones_v1.pdf": dict(
+        tipo="politica", titulo="Política de vacaciones (versión 1, sustituida)",
+        departamento="Recursos Humanos", version="1", fecha="2024-01-01", vigente=False),
+    "politica_vacaciones_v2.pdf": dict(
+        tipo="politica", titulo="Política de vacaciones (versión 2, vigente)",
+        departamento="Recursos Humanos", version="2", fecha="2026-01-01", vigente=True),
+    "politica_teletrabajo.pdf": dict(
+        tipo="politica", titulo="Política de teletrabajo",
+        departamento="Recursos Humanos", version="1", fecha="2026-03-01", vigente=True),
+    "politica_gastos_viaje.pdf": dict(
+        tipo="politica", titulo="Política de gastos de viaje",
+        departamento="Recursos Humanos", version="1", fecha="2026-02-01", vigente=True),
+    "manual_ac200.pdf": dict(
+        tipo="manual", titulo="Manual del termostato AC-200", departamento="Soporte técnico",
+        version="4", fecha="2026-02-10", vigente=True, producto="AC-200"),
+    "manual_ac300.pdf": dict(
+        tipo="manual", titulo="Manual del termostato AC-300", departamento="Soporte técnico",
+        version="3", fecha="2026-03-05", vigente=True, producto="AC-300"),
+    "contrato_mantenimiento.pdf": dict(
+        tipo="contrato", titulo="Contrato de mantenimiento (modelo)", departamento="Servicio técnico",
+        version="2", fecha="2026-03-01", vigente=True),
+    "hoja_garantia_escaneada.pdf": dict(
+        tipo="garantia", titulo="Hoja de garantía escaneada (AC-200)", departamento="Atención al cliente",
+        version="1", fecha="2026-03-14", vigente=True, producto="AC-200"),
+}

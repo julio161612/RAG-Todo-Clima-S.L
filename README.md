@@ -11,7 +11,7 @@ Chat que responde preguntas sobre los documentos de **Todo Clima S.L.** y **cita
 | Fase | Contenido | Estado |
 |---|---|---|
 | 0 | Estructura del repositorio y documentos de ejemplo | Hecho |
-| 1 | Ingesta: carga, limpieza, metadatos, chunking, embeddings, Chroma | Pendiente |
+| 1 | Ingesta: carga, limpieza, metadatos, chunking, embeddings, Chroma | Hecho (probado con embeddings falsos) |
 | 2 | Consulta: retriever, prompt, LLM y respuesta con fuente | Pendiente |
 | 3 | API con FastAPI y chat web | Pendiente |
 | 4 | Búsqueda híbrida, reranking y 20 preguntas de evaluación | Pendiente |
@@ -49,3 +49,19 @@ Cada tipo se eligió para justificar una decisión técnica:
 | `hoja_garantia_escaneada.pdf` | Escaneado (solo imagen) | OCR (Tesseract) cuando el PDF no tiene texto |
 
 Regenerar: `python scripts/generar_documentos.py` y `python scripts/doc_garantia.py`.
+
+## Fase 1: ingesta
+
+```
+pip install -r requirements.txt
+python -m ingesta.ingestar --solo-chunks   # ver cómo se trocean los documentos (sin claves)
+python -m ingesta.ingestar                 # ingesta incremental: embeddings (OpenAI) + Chroma + chunks.jsonl
+python -m ingesta.ingestar --forzar        # reconstruir todo desde cero
+```
+
+Decisiones (y alternativas descartadas):
+- **Chunking por tipo de documento**: FAQs → una pregunta con su respuesta por chunk; políticas y contrato → corte por apartado/cláusula; manuales → chunks grandes con ~13 % de solapamiento. Descartado: un tamaño único para todo, porque parte respuestas de FAQ o mezcla preguntas distintas.
+- **Prefijo de contexto en cada chunk** (`[Manual del termostato AC-300]`): evita confundir E-12 del AC-200 con E-12 del AC-300.
+- **OCR solo como respaldo**: si una página no tiene texto, se pasa Tesseract. Descartado: OCR a todo, por lento y menos fiable que el texto digital.
+- **Ingesta incremental por hash (SHA-256)**: solo se recalcula lo que cambia, así no se pagan embeddings de más.
+- **Metadatos en un manifiesto** (`ingesta/config.py`) en vez de adivinarlos con expresiones regulares: más fiable; permite filtrar por `vigente`, `tipo` o `producto`.
