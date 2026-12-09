@@ -12,6 +12,10 @@ DIR_INDICE = RAIZ / "chroma_db"          # se puede cambiar con la variable INDE
 NOMBRE_COLECCION = "todoclima"
 MODELO_EMBEDDINGS = "text-embedding-3-small"
 
+# Embeddings locales (fastembed): el modelo se descarga una vez en DIR_MODELOS.
+MODELO_EMBEDDINGS_LOCAL = "jinaai/jina-embeddings-v2-base-es"
+DIR_MODELOS = RAIZ / "modelos_cache"      # fuera de Git (ver .gitignore)
+
 # --------------------------------------------------------------------------------------
 # Chunking por tipo de documento.
 # Los tamaños están en CARACTERES (aprox. 1 token ≈ 4 caracteres en español):

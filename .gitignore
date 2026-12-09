@@ -11,6 +11,9 @@ venv/
 # Índice local de Chroma (se reconstruye con la ingesta)
 chroma_db/
 
+# Modelos de embeddings descargados (pesan cientos de MB; se descargan solos)
+modelos_cache/
+
 # Sistema
 .DS_Store
 Thumbs.db
