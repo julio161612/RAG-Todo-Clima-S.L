@@ -244,9 +244,31 @@ def leer_chunks(ruta: Path) -> list[dict]:
 
 
 def escribir_chunks(ruta: Path, chunks: list[dict]) -> None:
-    with ruta.open("w", encoding="utf-8") as f:
-        for c in chunks:
-            f.write(json.dumps(c, ensure_ascii=False) + "\n")
+    texto = "".join(json.dumps(c, ensure_ascii=False) + "\n" for c in chunks)
+    escribir_atomico(ruta, texto)
+
+
+def escribir_atomico(ruta: Path, texto: str) -> None:
+    tmp = ruta.with_name(ruta.name + ".tmp")
+    try:
+        with tmp.open("w", encoding="utf-8") as f:
+            f.write(texto)
+            f.flush()                       # vacía el buffer de Python hacia el sistema
+            os.fsync(f.fileno())            # obliga al sistema a grabarlo en disco
+        os.replace(tmp, ruta)               # renombrado atómico: sustituye al antiguo
+    except BaseException:
+        tmp.unlink(missing_ok=True)         # no dejar basura si algo falló
+        raise
+
+
+def huella_config(modo: str) -> str:
+    modelo = {"fake": "fake-256",
+              "local": config.MODELO_EMBEDDINGS_LOCAL,
+              "openai": config.MODELO_EMBEDDINGS}[modo]
+    ajustes = {"modelo": modelo, "chunking": config.CHUNKING,
+               "documentos": config.DOCUMENTOS, "limpieza": config.VERSION_LIMPIEZA}
+    texto = json.dumps(ajustes, sort_keys=True, ensure_ascii=False, default=str)
+    return hashlib.sha256(texto.encode("utf-8")).hexdigest()
 
 
 def main():
@@ -276,7 +298,14 @@ def main():
                 print(c.page_content)
         return
 
-    if args.forzar and dir_indice.exists():
+    modo = os.getenv("EMBEDDINGS", "local").lower()
+    huella = huella_config(modo)
+    ruta_huella = dir_indice / "config_indice.json"
+    cambio_config = leer_json(ruta_huella, {}).get("huella") != huella
+
+    if cambio_config and not args.forzar and dir_indice.exists():
+        print("! La configuración cambió (o el índice no tiene huella): se reconstruye todo.")
+    if (args.forzar or cambio_config) and dir_indice.exists():
         shutil.rmtree(dir_indice)
     dir_indice.mkdir(parents=True, exist_ok=True)
     ruta_estado = dir_indice / "estado.json"
@@ -298,6 +327,7 @@ def main():
             del estado[nombre]
 
     nuevos = cambiados = sin_cambios = 0
+    fallos = []
     for ruta in pdfs:
         h = sha256(ruta)
         if estado.get(ruta.name) == h:
@@ -306,13 +336,18 @@ def main():
             continue
         es_nuevo = ruta.name not in estado
         print(f"+ {'Nuevo' if es_nuevo else 'Modificado'}: {ruta.name}")
-        if not es_nuevo:                                    # borrar la versión antigua de sus chunks
-            vectores.delete(where={"source": ruta.name})
-            todos = [c for c in todos if c["metadata"]["source"] != ruta.name]
-        chunks = procesar_pdf(ruta)
-        for c in chunks:
-            c.metadata["hash"] = h
-        vectores.add_documents(chunks, ids=[c.metadata["chunk_id"] for c in chunks])
+        try:
+            chunks = procesar_pdf(ruta)                     # 1º lo que puede fallar
+            for c in chunks:
+                c.metadata["hash"] = h
+            if not es_nuevo:                                # 2º borrar lo antiguo, ya con el nuevo listo
+                vectores.delete(where={"source": ruta.name})
+                todos = [c for c in todos if c["metadata"]["source"] != ruta.name]
+            vectores.add_documents(chunks, ids=[c.metadata["chunk_id"] for c in chunks])
+        except Exception as e:
+            print(f"  ✘ FALLO en {ruta.name}: {type(e).__name__}: {e}")
+            fallos.append(ruta.name)
+            continue
         todos += [{"id": c.metadata["chunk_id"], "texto": c.page_content, "metadata": c.metadata}
                   for c in chunks]
         estado[ruta.name] = h
@@ -322,9 +357,13 @@ def main():
 
     # El índice BM25 se reconstruye al arrancar la API desde chunks.jsonl (es rápido y es texto plano).
     escribir_chunks(ruta_chunks, todos)
-    ruta_estado.write_text(json.dumps(estado, indent=2, ensure_ascii=False), encoding="utf-8")
+    escribir_atomico(ruta_estado, json.dumps(estado, indent=2, ensure_ascii=False))
+    escribir_atomico(ruta_huella, json.dumps({"huella": huella, "modo": modo}, indent=2))
     print(f"\nListo: {nuevos} nuevos, {cambiados} modificados, {sin_cambios} sin cambios. "
           f"Total de chunks: {len(todos)}. Índice en: {dir_indice}")
+    if fallos:
+        print(f"\n✘ {len(fallos)} PDF con fallo: {fallos}. Se reintentarán en la próxima ejecución.")
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":

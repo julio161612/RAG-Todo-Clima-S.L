@@ -16,6 +16,10 @@ MODELO_EMBEDDINGS = "text-embedding-3-small"
 MODELO_EMBEDDINGS_LOCAL = "jinaai/jina-embeddings-v2-base-es"
 DIR_MODELOS = RAIZ / "modelos_cache"      # fuera de Git (ver .gitignore)
 
+# Sube este número cada vez que cambies limpiar_texto o quitar_cabeceras_y_pies:
+# fuerza a reindexar todo, porque los chunks guardados ya no serían los mismos.
+VERSION_LIMPIEZA = 1
+
 # --------------------------------------------------------------------------------------
 # Chunking por tipo de documento.
 # Los tamaños están en CARACTERES (aprox. 1 token ≈ 4 caracteres en español):
