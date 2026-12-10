@@ -11,10 +11,16 @@ DIR_PDFS = RAIZ / "data" / "pdfs"
 DIR_INDICE = RAIZ / "chroma_db"          # se puede cambiar con la variable INDEX_DIR
 NOMBRE_COLECCION = "todoclima"
 MODELO_EMBEDDINGS = "text-embedding-3-small"
+MODELO_LLM = "claude-sonnet-5-5"          # modelo que redacta las respuestas
 
 # Embeddings locales (fastembed): el modelo se descarga una vez en DIR_MODELOS.
 MODELO_EMBEDDINGS_LOCAL = "jinaai/jina-embeddings-v2-base-es"
 DIR_MODELOS = RAIZ / "modelos_cache"      # fuera de Git (ver .gitignore)
+
+# Distancia máxima para considerar relevante un chunk (menor = más cercano).
+# Medida con jina-embeddings-v2-base-es: preguntas con respuesta 0.66-0.85, fuera de tema > 1.68.
+# La escala depende del modelo: si cambias de modelo, recalíbrala.
+UMBRAL_DISTANCIA = 1.3
 
 # Sube este número cada vez que cambies limpiar_texto o quitar_cabeceras_y_pies:
 # fuerza a reindexar todo, porque los chunks guardados ya no serían los mismos.
