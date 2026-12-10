@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Asistente Todo Clima S.L.</title>
+</head>
+<body>
+  <h1>Asistente de documentación — Todo Clima S.L.</h1>
+  <form id="formulario">
+    <input id="pregunta" type="text" maxlength="500"
+           placeholder="Escribe tu pregunta…" required autofocus>
+    <button type="submit">Preguntar</button>
+  </form>
+  <div id="resultado">
+    <div id="texto"></div>
+    <div id="fuentes"></div>
+    <div id="aviso"></div>
+  </div>
+
+  <style>
+    #resultado { margin-top: 1rem; }
+    #texto { white-space: pre-wrap; }                         /* respeta los saltos de línea */
+    #aviso { color: #a15c00; margin-top: 0.5rem; }            /* naranja oscuro para distinguirlo */
+  </style>
+  <script>
+    const formulario = document.getElementById("formulario");   // busca cada elemento por su id
+    const campo = document.getElementById("pregunta");
+    const boton = formulario.querySelector("button");
+    const texto = document.getElementById("texto");
+    const fuentes = document.getElementById("fuentes");
+    const aviso = document.getElementById("aviso");
+
+    function pintarRespuesta(datos) {
+      texto.textContent = datos.respuesta;
+
+      fuentes.replaceChildren();                       // vacía lo de la pregunta anterior
+      if (datos.citas.length > 0) {
+        const titulo = document.createElement("h3");
+        titulo.textContent = "Fuentes";
+        const lista = document.createElement("ul");
+        for (const c of datos.citas) {
+          const li = document.createElement("li");
+          li.textContent = `[${c.n}] ${c.documento}, pág. ${c.pagina} (${c.titulo})`;
+          lista.append(li);
+        }
+        fuentes.append(titulo, lista);
+      }
+
+      const avisos = [];
+      if (datos.invalidas.length > 0)
+        avisos.push("Referencias no verificadas: " + datos.invalidas.map(n => `[${n}]`).join(", "));
+      if (datos.stop_reason === "max_tokens")
+        avisos.push("La respuesta se cortó por longitud.");
+      aviso.textContent = avisos.length ? "Aviso: " + avisos.join(" ") : "";
+    }
+
+    function mensajeDeError(estado) {
+      if (estado === 422) return "La pregunta no es válida (entre 1 y 500 caracteres).";
+      if (estado === 503) return "El servicio está ocupado. Inténtalo de nuevo en un momento.";
+      return "Servicio no disponible.";
+    }
+
+    formulario.addEventListener("submit", async (evento) => {   // "cuando se envíe el formulario…"
+      evento.preventDefault();                                   // …no recargues la página
+      const pregunta = campo.value.trim();                       // quita espacios de los lados
+      if (!pregunta) return;
+
+      boton.disabled = true;
+      texto.textContent = "Buscando en los documentos…";
+      fuentes.replaceChildren();                                 // que no se vean las de la pregunta anterior
+      aviso.textContent = "";
+      try {
+        const respuesta = await fetch("/preguntar", {            // envía la petición y ESPERA
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ pregunta }),                    // convierte {pregunta: "..."} a texto JSON
+        });
+        if (!respuesta.ok) {
+          texto.textContent = mensajeDeError(respuesta.status);
+          return;                                                // el finally desbloquea el botón igualmente
+        }
+        pintarRespuesta(await respuesta.json());                 // solo se lee el JSON si todo fue bien
+      } catch (error) {
+        texto.textContent = "No se pudo conectar con el servicio.";
+      } finally {
+        boton.disabled = false;                                  // pase lo que pase
+      }
+    });
+  </script>
+</body>
+</html>
