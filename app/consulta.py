@@ -39,8 +39,12 @@ def abrir_indice() -> Chroma:
                   embedding_function=crear_embeddings())
 
 
-def recuperar(db: Chroma, pregunta: str, k: int = 4) -> list[tuple[Document, float]]:
-    return db.similarity_search_with_score(pregunta, k=k, filter={"vigente": True})
+def recuperar(db: Chroma, pregunta: str, k: int = 4,
+              producto: str | None = None) -> list[tuple[Document, float]]:
+    filtro = {"vigente": True}
+    if producto:   # solo ese modelo y los documentos generales (el filtro va DENTRO de Chroma)
+        filtro = {"$and": [filtro, {"producto": {"$in": [producto, "general"]}}]}
+    return db.similarity_search_with_score(pregunta, k=k, filter=filtro)
 
 
 def filtrar_relevantes(resultados: list[tuple[Document, float]],

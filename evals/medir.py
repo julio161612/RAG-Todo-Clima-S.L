@@ -1,6 +1,7 @@
 from ingesta import config
 from collections import Counter
 
+from app.busqueda import detectar_producto
 from app.consulta import SIN_INFORMACION, recuperar, responder
 
 
@@ -20,11 +21,15 @@ def medir_recuperacion(db, preguntas: list[dict], k: int = 4,
                                        if (doc, pag) in recuperados else None)
                       for doc, pag in esperadas}
         pasan = sum(1 for dist in distancias if dist <= umbral)
+        producto = detectar_producto(p["pregunta"])
+        # intrusos: fragmentos recuperados de OTRO producto (solo si la pregunta nombra un modelo)
+        intrusos = (sum(1 for d, _ in ranking if d.metadata.get("producto") not in (producto, "general"))
+                    if producto else None)
         fila = {"id": p["id"], "tipo": p["tipo"], "reservada": p["reservada"],
                 "posiciones": posiciones,
                 "hit": all(pos is not None for pos in posiciones.values()),
                 "mejor_distancia": round(min(distancias), 3),
-                "pasan_umbral": pasan}
+                "pasan_umbral": pasan, "intrusos": intrusos}
         if p["abstencion"]:
             fila["cortada"] = pasan == 0   # True = el umbral evita llamar a Claude
         filas.append(fila)

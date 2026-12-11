@@ -14,9 +14,12 @@ def _tokens(texto: str) -> list[str]:
     return re.findall(r"[a-z0-9]+(?:-[a-z0-9]+)*", sin_acentos)
 
 
-def buscar_bm25(chunks: list[dict], pregunta: str, k: int = 4) -> list[tuple[Document, float]]:
-    """Ranking por palabras exactas (BM25) entre los fragmentos vigentes. Más puntuación = mejor."""
-    vigentes = [c for c in chunks if c["metadata"].get("vigente")]
+def buscar_bm25(chunks: list[dict], pregunta: str, k: int = 4,
+                producto: str | None = None) -> list[tuple[Document, float]]:
+    """Ranking por palabras exactas (BM25) entre los fragmentos vigentes. Más puntuación = mejor.
+    Con producto, solo cuentan los de ese modelo y los 'general'."""
+    vigentes = [c for c in chunks if c["metadata"].get("vigente")
+                and (not producto or c["metadata"].get("producto") in (producto, "general"))]
     bm25 = BM25Okapi([_tokens(c["texto"]) for c in vigentes])
     puntos = bm25.get_scores(_tokens(pregunta))
     orden = sorted(zip(vigentes, puntos), key=lambda par: par[1], reverse=True)[:k]
@@ -39,8 +42,16 @@ def fusionar_rrf(rankings: list[list[tuple[Document, float]]], k: int = 4,
 
 
 def recuperar_hibrido(vectores: list[tuple[Document, float]], chunks: list[dict], pregunta: str,
-                      k: int = 4, umbral: float = config.UMBRAL_DISTANCIA) -> list[tuple[Document, float]]:
-    """Puerta del umbral (mejor distancia vectorial) + fusión de vectores y BM25. [] = sin evidencia."""
+                      k: int = 4, umbral: float = config.UMBRAL_DISTANCIA,
+                      producto: str | None = None) -> list[tuple[Document, float]]:
+    """Puerta del umbral (mejor distancia vectorial) + fusión de vectores y BM25. [] = sin evidencia.
+    `vectores` debe haberse buscado con el mismo `producto` que se pasa aquí."""
     if not vectores or min(dist for _, dist in vectores) > umbral:
         return []
-    return fusionar_rrf([vectores, buscar_bm25(chunks, pregunta, k=len(vectores))], k=k)
+    return fusionar_rrf([vectores, buscar_bm25(chunks, pregunta, k=len(vectores), producto=producto)], k=k)
+
+
+def detectar_producto(pregunta: str) -> str | None:
+    """'AC-200' o 'AC-300' si la pregunta menciona exactamente un modelo; None si ninguno o ambos."""
+    modelos = set(re.findall(r"\bac[\s-]?(200|300)\b", pregunta.casefold()))
+    return f"AC-{modelos.pop()}" if len(modelos) == 1 else None

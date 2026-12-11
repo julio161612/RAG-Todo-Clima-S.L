@@ -54,23 +54,28 @@ CHUNKING = {
 
 # --------------------------------------------------------------------------------------
 # Manifiesto de metadatos. "vigente" permite filtrar versiones antiguas en la consulta.
+# "producto" permite filtrar por modelo: "general" = aplica a todos o a ninguno (siempre pasa el filtro).
 # --------------------------------------------------------------------------------------
 DOCUMENTOS = {
     "faq_atencion_cliente.pdf": dict(
         tipo="faq", titulo="FAQ de atención al cliente", departamento="Atención al cliente",
-        version="3", fecha="2026-01-15", vigente=True),
+        version="3", fecha="2026-01-15", vigente=True, producto="general"),
     "politica_vacaciones_v1.pdf": dict(
         tipo="politica", titulo="Política de vacaciones (versión 1, sustituida)",
-        departamento="Recursos Humanos", version="1", fecha="2024-01-01", vigente=False),
+        departamento="Recursos Humanos", version="1", fecha="2024-01-01", vigente=False,
+        producto="general"),
     "politica_vacaciones_v2.pdf": dict(
         tipo="politica", titulo="Política de vacaciones (versión 2, vigente)",
-        departamento="Recursos Humanos", version="2", fecha="2026-01-01", vigente=True),
+        departamento="Recursos Humanos", version="2", fecha="2026-01-01", vigente=True,
+        producto="general"),
     "politica_teletrabajo.pdf": dict(
         tipo="politica", titulo="Política de teletrabajo",
-        departamento="Recursos Humanos", version="1", fecha="2026-03-01", vigente=True),
+        departamento="Recursos Humanos", version="1", fecha="2026-03-01", vigente=True,
+        producto="general"),
     "politica_gastos_viaje.pdf": dict(
         tipo="politica", titulo="Política de gastos de viaje",
-        departamento="Recursos Humanos", version="1", fecha="2026-02-01", vigente=True),
+        departamento="Recursos Humanos", version="1", fecha="2026-02-01", vigente=True,
+        producto="general"),
     "manual_ac200.pdf": dict(
         tipo="manual", titulo="Manual del termostato AC-200", departamento="Soporte técnico",
         version="4", fecha="2026-02-10", vigente=True, producto="AC-200"),
@@ -79,7 +84,7 @@ DOCUMENTOS = {
         version="3", fecha="2026-03-05", vigente=True, producto="AC-300"),
     "contrato_mantenimiento.pdf": dict(
         tipo="contrato", titulo="Contrato de mantenimiento (modelo)", departamento="Servicio técnico",
-        version="2", fecha="2026-03-01", vigente=True),
+        version="2", fecha="2026-03-01", vigente=True, producto="general"),
     "hoja_garantia_escaneada.pdf": dict(
         tipo="garantia", titulo="Hoja de garantía escaneada (AC-200)", departamento="Atención al cliente",
         version="1", fecha="2026-03-14", vigente=True, producto="AC-200"),
