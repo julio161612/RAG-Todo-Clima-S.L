@@ -55,3 +55,19 @@ def detectar_producto(pregunta: str) -> str | None:
     """'AC-200' o 'AC-300' si la pregunta menciona exactamente un modelo; None si ninguno o ambos."""
     modelos = set(re.findall(r"\bac[\s-]?(200|300)\b", pregunta.casefold()))
     return f"AC-{modelos.pop()}" if len(modelos) == 1 else None
+
+
+def reordenar(reranker, pregunta: str, candidatos: list[tuple[Document, float]],
+              k: int = 4) -> list[tuple[Document, float]]:
+    """Puntúa cada pareja (pregunta, fragmento) con un cross-encoder. Más puntuación = más relevante."""
+    if not candidatos:
+        return []
+    puntos = list(reranker.rerank(pregunta, [doc.page_content for doc, _ in candidatos]))
+    orden = sorted(zip(candidatos, puntos), key=lambda par: par[1], reverse=True)[:k]
+    return [(doc, float(p)) for (doc, _), p in orden]
+
+
+def filtrar_por_puntuacion(reordenados: list[tuple[Document, float]],
+                           umbral: float = config.UMBRAL_RERANKER) -> list[tuple[Document, float]]:
+    """Se queda con los fragmentos cuya puntuación del reranker llega al umbral. Vacío = no llamar a Claude."""
+    return [(doc, p) for doc, p in reordenados if p >= umbral]

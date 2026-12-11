@@ -21,6 +21,16 @@ DIR_MODELOS = RAIZ / "modelos_cache"      # fuera de Git (ver .gitignore)
 # Medida con jina-embeddings-v2-base-es: preguntas con respuesta 0.66-0.85, fuera de tema > 1.68.
 # La escala depende del modelo: si cambias de modelo, recalíbrala.
 UMBRAL_DISTANCIA = 1.3
+# Se mantiene como salida temprana barata: si ni el mejor vector llega, ni se carga el reranker.
+
+# Puntuación mínima del reranker (BAAI/bge-reranker-v2-m3-int8) para que un fragmento llegue a Claude.
+# Más puntuación = más relevante. Calibrado SOLO con las preguntas de desarrollo (5 candidatos):
+#   - fragmento necesario con peor nota: -0.04 (E-12 sin modelo, manual AC-200)
+#   - sin respuesta con mejor nota: -6.34 (permiso por matrimonio)
+#   - rango seguro: de -6 a -1; se elige -4 sesgado a dejar pasar (un corte falso es más grave
+#     que un paso falso, que el prompt cubre). Descarta 13 de 23 fragmentos de ruido.
+# La escala depende del modelo: si cambias de reranker, recalíbrala.
+UMBRAL_RERANKER = -4.0
 
 # Sube este número cada vez que cambies limpiar_texto o quitar_cabeceras_y_pies:
 # fuerza a reindexar todo, porque los chunks guardados ya no serían los mismos.
