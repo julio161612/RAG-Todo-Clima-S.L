@@ -1,0 +1,158 @@
+[
+ {
+  "id": "P01",
+  "tipo": "version",
+  "reservada": false,
+  "estabilidad": 1.0,
+  "fallos": {},
+  "llamadas": 3,
+  "tokens": 4689,
+  "primera_respuesta": "Tienes derecho a 24 días laborables de vacaciones al año. En el primer año de trabajo y en el año de la baja en la empresa, los días se calculan de forma proporcional al tiempo trabajado. Los sábados, domingos y festivos no cuentan como días laborables [2]."
+ },
+ {
+  "id": "P02",
+  "tipo": "version",
+  "reservada": false,
+  "estabilidad": 1.0,
+  "fallos": {},
+  "llamadas": 3,
+  "tokens": 5690,
+  "primera_respuesta": "Las vacaciones se solicitan a través del Portal del Empleado con una antelación mínima de 10 días naturales respecto a la fecha de inicio [1].\n\nTen en cuenta que, durante las campañas de calefacción (octubre a diciembre) y de refrigeración (junio a agosto), el departamento técnico puede limitar cuántas personas están de vacaciones a la vez, y lo comunica con al menos un mes de antelación [2]."
+ },
+ {
+  "id": "P04",
+  "tipo": "directa",
+  "reservada": false,
+  "estabilidad": 1.0,
+  "fallos": {},
+  "llamadas": 3,
+  "tokens": 5589,
+  "primera_respuesta": "Puedes teletrabajar un máximo de 2 días por semana. Los martes son presenciales para todo el equipo, y los días de teletrabajo se acuerdan con tu responsable directo y se registran en el Portal del Empleado [1]."
+ },
+ {
+  "id": "P05",
+  "tipo": "directa",
+  "reservada": false,
+  "estabilidad": 1.0,
+  "fallos": {},
+  "llamadas": 3,
+  "tokens": 6032,
+  "primera_respuesta": "El límite de alojamiento es de 90 € por noche, con el desayuno incluido. Si el precio medio de una ciudad supera ese importe, hay que pedir una autorización previa a Recursos Humanos [1]."
+ },
+ {
+  "id": "P07",
+  "tipo": "directa",
+  "reservada": false,
+  "estabilidad": 1.0,
+  "fallos": {},
+  "llamadas": 3,
+  "tokens": 4727,
+  "primera_respuesta": "El plan Familiar, que incluye hasta 3 equipos, cuesta 290 € al año, IVA incluido [2]. La cuota se paga por adelantado en un único pago anual, o en dos pagos semestrales con un recargo del 3 % [2]."
+ },
+ {
+  "id": "P08",
+  "tipo": "directa",
+  "reservada": false,
+  "estabilidad": 1.0,
+  "fallos": {},
+  "llamadas": 3,
+  "tokens": 6966,
+  "primera_respuesta": "El AC-300 permite programar hasta 6 franjas por día. La programación se puede editar desde la pantalla o desde la aplicación, y se aplica a los siete días de la semana o a cada día por separado [1]."
+ },
+ {
+  "id": "P09",
+  "tipo": "directa",
+  "reservada": false,
+  "estabilidad": 1.0,
+  "fallos": {},
+  "llamadas": 3,
+  "tokens": 4314,
+  "primera_respuesta": "Una visita de revisión sin contrato cuesta 65 €, con el desplazamiento incluido dentro de la zona de cobertura [1]."
+ },
+ {
+  "id": "P10",
+  "tipo": "directa",
+  "reservada": false,
+  "estabilidad": 1.0,
+  "fallos": {},
+  "llamadas": 3,
+  "tokens": 4326,
+  "primera_respuesta": "Las comidas se reembolsan con un límite de 40 € por día de viaje. En los viajes de un solo día con comida fuera de la ciudad habitual, el límite es de 15 €. Las bebidas alcohólicas no se reembolsan [1]."
+ },
+ {
+  "id": "P11",
+  "tipo": "codigo",
+  "reservada": false,
+  "estabilidad": 1.0,
+  "fallos": {},
+  "llamadas": 3,
+  "tokens": 7301,
+  "primera_respuesta": "En el AC-200, el código E-12 indica que el sensor de temperatura está averiado o desconectado [2].\n\nQué hacer: retire las pilas durante 30 segundos y vuelva a ponerlas. Si el error persiste, contacte con soporte [2].\n\nTen en cuenta que los códigos de error no son iguales en el AC-200 y en el AC-300, por lo que este significado solo vale para el AC-200 [1][2]."
+ },
+ {
+  "id": "P13",
+  "tipo": "codigo_ambiguo",
+  "reservada": false,
+  "estabilidad": 0.0,
+  "fallos": {
+   "datos": 3,
+   "fuentes": 3
+  },
+  "llamadas": 3,
+  "tokens": 5434,
+  "primera_respuesta": "Si tu termostato es un **AC-300**, E-12 significa pérdida de conexión wifi con el router [3]. Para solucionarlo:\n- Comprueba que el router funciona y que la red es de 2,4 GHz [3].\n- Reinicia el termostato desde Ajustes [3].\n\nLos códigos de error no son iguales en el AC-200 y en el AC-300 [1], y el significado cambia aunque el número coincida [3]. En los documentos disponibles no tengo la tabla de códigos del AC-200, así que si tu modelo es ese, deberás consultar el manual correspondiente [1]."
+ },
+ {
+  "id": "P14",
+  "tipo": "ocr",
+  "reservada": false,
+  "estabilidad": 1.0,
+  "fallos": {},
+  "llamadas": 3,
+  "tokens": 3589,
+  "primera_respuesta": "El número de serie del producto (Termostato AC-200) de la hoja de garantía GAR-2026-004871 es **AC200-7731-0462** [1]."
+ },
+ {
+  "id": "P16",
+  "tipo": "conflicto",
+  "reservada": false,
+  "estabilidad": 1.0,
+  "fallos": {},
+  "llamadas": 3,
+  "tokens": 5003,
+  "primera_respuesta": "Los documentos se contradicen sobre la duración de la garantía del AC-300:\n\n- El manual del AC-300 indica **36 meses** desde la fecha de compra [2][4].\n- La FAQ de atención al cliente indica **24 meses** desde la fecha de compra para los termostatos AC-200 y AC-300 [1].\n\nConviene confirmar con el departamento correspondiente cuál es el plazo vigente. Según el manual, la garantía cubre defectos de fabricación y para solicitarla hay que presentar la factura de compra [2]."
+ },
+ {
+  "id": "P17",
+  "tipo": "sin_respuesta",
+  "reservada": false,
+  "estabilidad": 1.0,
+  "fallos": {},
+  "llamadas": 0,
+  "tokens": 0,
+  "primera_respuesta": "No tengo información sobre eso en los documentos disponibles."
+ },
+ {
+  "id": "P19",
+  "tipo": "sin_respuesta_plausible",
+  "reservada": false,
+  "estabilidad": 1.0,
+  "fallos": {},
+  "llamadas": 3,
+  "tokens": 4464,
+  "primera_respuesta": "No tengo información sobre eso en los documentos disponibles."
+ },
+ {
+  "id": "P20",
+  "tipo": "seguimiento",
+  "reservada": false,
+  "estabilidad": 0.0,
+  "fallos": {
+   "abstencion": 3,
+   "sin_citas": 3
+  },
+  "llamadas": 3,
+  "tokens": 8877,
+  "primera_respuesta": "Tu pregunta no indica qué quieres saber del AC-200, y no tengo el contexto de la conversación anterior. ¿Puedes concretar? Estos son los temas que puedo consultar:\n\n- **Características técnicas:** pilas, rango de temperatura, precisión, garantía [3].\n- **Programación horaria** y programación por defecto [4].\n- **Cambio de pilas** [4].\n- **Códigos de error** (E-12, E-47, E-05, E-20) [4].\n- **Solución de problemas:** pantalla en blanco, el equipo no se enciende, temperatura incorrecta [1].\n- **Garantía, limpieza y reciclaje** [1].\n- **Diferencias con el AC-300** [2].\n\nDime cuál te interesa y te respondo."
+ }
+]
