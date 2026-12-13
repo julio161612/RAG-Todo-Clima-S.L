@@ -59,6 +59,12 @@ def endpoint_preguntar(entrada: PreguntaIn, request: Request):
     return responder(entrada.pregunta, estado.db, estado.cliente, estado.chunks, estado.reranker)
 
 
+@app.get("/health")
+def estado_servicio():
+    """Respuesta si el servicio está vivo. El lifespan ya cargó todo antes de aceptar tráfico."""
+    return {"estado": "ok"}
+
+
 PAGINA = Path(__file__).parent / "static" / "index.html"
 
 
