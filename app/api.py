@@ -9,7 +9,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.consulta import abrir_indice, responder
+from app.consulta import abrir_indice, cargar_chunks, cargar_reranker, responder
 from ingesta import config
 
 
@@ -20,6 +20,8 @@ async def ciclo_de_vida(app: FastAPI):
         raise RuntimeError("Falta ANTHROPIC_API_KEY. Escríbela en tu archivo .env")
     app.state.db = abrir_indice()                 # una sola vez
     app.state.cliente = anthropic.Anthropic()     # una sola vez
+    app.state.chunks = cargar_chunks()            # una sola vez (texto para BM25)
+    app.state.reranker = cargar_reranker()        # una sola vez (~2 s, 0,57 GB)
     yield
 
 
@@ -53,7 +55,8 @@ class RespuestaOut(BaseModel):
 
 @app.post("/preguntar", response_model=RespuestaOut)
 def endpoint_preguntar(entrada: PreguntaIn, request: Request):
-    return responder(entrada.pregunta, request.app.state.db, request.app.state.cliente)
+    estado = request.app.state
+    return responder(entrada.pregunta, estado.db, estado.cliente, estado.chunks, estado.reranker)
 
 
 PAGINA = Path(__file__).parent / "static" / "index.html"

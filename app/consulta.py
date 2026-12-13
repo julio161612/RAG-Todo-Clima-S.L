@@ -1,4 +1,5 @@
 import argparse
+import json
 import os
 import re
 from pathlib import Path
@@ -7,6 +8,7 @@ import anthropic
 from langchain_chroma import Chroma
 from langchain_core.documents import Document
 
+from app.busqueda import detectar_producto, filtrar_por_puntuacion, recuperar_hibrido, reordenar
 from ingesta import config
 from ingesta.ingestar import crear_embeddings, leer_json
 
@@ -39,12 +41,36 @@ def abrir_indice() -> Chroma:
                   embedding_function=crear_embeddings())
 
 
+def cargar_chunks(dir_indice: Path | None = None) -> list[dict]:
+    """Lee chunks.jsonl (texto + metadata de cada fragmento) para la búsqueda BM25."""
+    dir_indice = Path(dir_indice or os.getenv("INDEX_DIR", config.DIR_INDICE))
+    ruta = dir_indice / "chunks.jsonl"
+    if not ruta.exists():
+        raise SystemExit(f"Falta {ruta}. Ejecuta primero: python -m ingesta.ingestar")
+    with open(ruta, encoding="utf-8") as f:
+        return [json.loads(linea) for linea in f if linea.strip()]
+
+
+def cargar_reranker():
+    """Crea el cross-encoder una sola vez (tarda unos segundos; descarga el modelo si falta)."""
+    from fastembed.rerank.cross_encoder import TextCrossEncoder
+    return TextCrossEncoder(config.MODELO_RERANKER, cache_dir=str(config.DIR_MODELOS))
+
+
 def recuperar(db: Chroma, pregunta: str, k: int = 4,
               producto: str | None = None) -> list[tuple[Document, float]]:
     filtro = {"vigente": True}
     if producto:   # solo ese modelo y los documentos generales (el filtro va DENTRO de Chroma)
         filtro = {"$and": [filtro, {"producto": {"$in": [producto, "general"]}}]}
     return db.similarity_search_with_score(pregunta, k=k, filter=filtro)
+
+
+def recuperar_candidatos(db: Chroma, chunks: list[dict], pregunta: str,
+                         k_vectores: int = 8, k: int = 5) -> list[tuple[Document, float]]:
+    """Modelo detectado -> vectores filtrados -> puerta de distancia -> BM25 -> fusión. [] = sin evidencia."""
+    producto = detectar_producto(pregunta)
+    vectores = recuperar(db, pregunta, k=k_vectores, producto=producto)
+    return recuperar_hibrido(vectores, chunks, pregunta, k=k, producto=producto)
 
 
 def filtrar_relevantes(resultados: list[tuple[Document, float]],
@@ -62,8 +88,10 @@ def construir_contexto(resultados: list[tuple[Document, float]]) -> tuple[str, d
     return "\n\n".join(bloques), fuentes
 
 
-def preguntar(pregunta: str, db: Chroma, cliente: anthropic.Anthropic) -> dict:
-    relevantes = filtrar_relevantes(recuperar(db, pregunta))
+def preguntar(pregunta: str, db: Chroma, cliente: anthropic.Anthropic,
+              chunks: list[dict], reranker) -> dict:
+    candidatos = recuperar_candidatos(db, chunks, pregunta)
+    relevantes = filtrar_por_puntuacion(reordenar(reranker, pregunta, candidatos))
     if not relevantes:                                   # sin evidencia: ni se llama a Claude
         return {"respuesta": SIN_INFORMACION, "fuentes": {},
                 "tokens": {"entrada": 0, "salida": 0}, "stop_reason": "sin_llamada"}
@@ -85,8 +113,9 @@ def resolver_citas(respuesta: str, fuentes: dict[int, dict]) -> tuple[list[dict]
     return citas, invalidas
 
 
-def responder(pregunta: str, db: Chroma, cliente: anthropic.Anthropic) -> dict:
-    salida = preguntar(pregunta, db, cliente)
+def responder(pregunta: str, db: Chroma, cliente: anthropic.Anthropic,
+              chunks: list[dict], reranker) -> dict:
+    salida = preguntar(pregunta, db, cliente, chunks, reranker)
     citas, invalidas = resolver_citas(salida["respuesta"], salida["fuentes"])
     return {"respuesta": salida["respuesta"], "citas": citas, "invalidas": invalidas,
             "tokens": salida["tokens"], "stop_reason": salida["stop_reason"]}
@@ -117,9 +146,11 @@ def main():
         raise SystemExit("Falta ANTHROPIC_API_KEY. Escríbela en tu archivo .env")
 
     db = abrir_indice()
+    chunks = cargar_chunks()
+    reranker = cargar_reranker()
     cliente = anthropic.Anthropic()
     try:
-        resultado = responder(args.pregunta, db, cliente)
+        resultado = responder(args.pregunta, db, cliente, chunks, reranker)
     except anthropic.AuthenticationError:
         raise SystemExit("Clave de Anthropic incorrecta. Revisa ANTHROPIC_API_KEY en .env")
     except anthropic.RateLimitError:

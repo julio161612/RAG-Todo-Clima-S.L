@@ -17,6 +17,9 @@ MODELO_LLM = "claude-sonnet-5-5"          # modelo que redacta las respuestas
 MODELO_EMBEDDINGS_LOCAL = "jinaai/jina-embeddings-v2-base-es"
 DIR_MODELOS = RAIZ / "modelos_cache"      # fuera de Git (ver .gitignore)
 
+# Reranker (cross-encoder, multilingüe, versión int8: 0.57 GB). Misma carpeta de caché que los embeddings.
+MODELO_RERANKER = "BAAI/bge-reranker-v2-m3-int8"
+
 # Distancia máxima para considerar relevante un chunk (menor = más cercano).
 # Medida con jina-embeddings-v2-base-es: preguntas con respuesta 0.66-0.85, fuera de tema > 1.68.
 # La escala depende del modelo: si cambias de modelo, recalíbrala.

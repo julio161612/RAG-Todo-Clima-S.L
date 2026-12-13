@@ -53,8 +53,8 @@ def resumir(filas: list[dict], reservadas: bool | None = False) -> dict:
     }
 
 
-def medir_respuestas(db, cliente, preguntas: list[dict], repeticiones: int = 3,
-                     reservadas: bool | None = False) -> list[dict]:
+def medir_respuestas(db, cliente, chunks: list[dict], reranker, preguntas: list[dict],
+                     repeticiones: int = 3, reservadas: bool | None = False) -> list[dict]:
     """Llama a responder() varias veces por pregunta y comprueba cada respuesta con reglas de código."""
     filas = []
     for p in preguntas:
@@ -63,7 +63,7 @@ def medir_respuestas(db, cliente, preguntas: list[dict], repeticiones: int = 3,
         esperadas = {(f["documento"], f["pagina"]) for f in p["fuentes_esperadas"]}
         fallos, correctas, tokens, llamadas, primera = Counter(), 0, 0, 0, None
         for _ in range(repeticiones):
-            r = responder(p["pregunta"], db, cliente)
+            r = responder(p["pregunta"], db, cliente, chunks, reranker)
             texto = r["respuesta"].casefold()
             citadas = {(c["documento"], c["pagina"]) for c in r["citas"]}
             se_abstuvo = SIN_INFORMACION.casefold() in texto
