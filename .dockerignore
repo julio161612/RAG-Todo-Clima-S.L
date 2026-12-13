@@ -1,0 +1,28 @@
+# Lo que NO se manda a Docker al construir la imagen.
+# Docker lee este archivo, no .gitignore: hay que repetir aquí lo que no debe entrar.
+
+# Secretos: la clave se inyecta al EJECUTAR (variable de entorno), nunca dentro de la imagen
+.env
+.env.*
+!.env.example
+*.key
+
+# Entornos y herramientas locales
+.venv/
+venv/
+.git/
+.github/
+.idea/
+.vscode/
+**/__pycache__
+**/*.pyc
+
+# Se regeneran DENTRO de la imagen (índice y modelos se crean en el build)
+chroma_db/
+modelos_cache/
+
+# No hacen falta en producción
+evals/
+scripts/
+CLAUDE.md
+README.md
