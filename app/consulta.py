@@ -1,5 +1,4 @@
 import argparse
-import json
 import os
 import re
 from pathlib import Path
@@ -9,8 +8,9 @@ from langchain_chroma import Chroma
 from langchain_core.documents import Document
 
 from app.busqueda import detectar_producto, filtrar_por_puntuacion, recuperar_hibrido, reordenar
+from comun.archivos import leer_chunks, leer_json
+from comun.embeddings import crear_embeddings
 from ingesta import config
-from ingesta.ingestar import crear_embeddings, leer_json
 
 
 SIN_INFORMACION = "No tengo información sobre eso en los documentos disponibles."
@@ -47,8 +47,7 @@ def cargar_chunks(dir_indice: Path | None = None) -> list[dict]:
     ruta = dir_indice / "chunks.jsonl"
     if not ruta.exists():
         raise SystemExit(f"Falta {ruta}. Ejecuta primero: python -m ingesta.ingestar")
-    with open(ruta, encoding="utf-8") as f:
-        return [json.loads(linea) for linea in f if linea.strip()]
+    return leer_chunks(ruta)
 
 
 def cargar_reranker():
