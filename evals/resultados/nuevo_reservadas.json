@@ -1,0 +1,52 @@
+[
+ {
+  "id": "P03",
+  "tipo": "version",
+  "reservada": true,
+  "estabilidad": 1.0,
+  "fallos": {},
+  "llamadas": 3,
+  "tokens": 3534,
+  "primera_respuesta": "Los días no disfrutados antes del 31 de diciembre se pueden trasladar al año siguiente hasta el 28 de febrero. Pasada esa fecha, los días pendientes se pierden y no se compensan económicamente [1]."
+ },
+ {
+  "id": "P06",
+  "tipo": "directa",
+  "reservada": true,
+  "estabilidad": 1.0,
+  "fallos": {},
+  "llamadas": 3,
+  "tokens": 2413,
+  "primera_respuesta": "Si utilizas tu coche particular, se abonan 0,26 € por kilómetro recorrido, más los peajes debidamente justificados [1]."
+ },
+ {
+  "id": "P12",
+  "tipo": "codigo",
+  "reservada": true,
+  "estabilidad": 1.0,
+  "fallos": {},
+  "llamadas": 3,
+  "tokens": 3903,
+  "primera_respuesta": "En el AC-300, el error E-12 significa pérdida de conexión wifi con el router [1]. Qué hacer:\n\n- Comprobar que el router funciona y que la red es de 2,4 GHz [1].\n- Reiniciar el termostato desde Ajustes [1]."
+ },
+ {
+  "id": "P15",
+  "tipo": "ocr",
+  "reservada": true,
+  "estabilidad": 1.0,
+  "fallos": {},
+  "llamadas": 3,
+  "tokens": 2952,
+  "primera_respuesta": "La garantía de la hoja GAR-2026-004871 (Termostato AC-200) es válida hasta el 14/03/2028. Cubre 24 meses desde la fecha de compra, el 14/03/2026 [1]."
+ },
+ {
+  "id": "P18",
+  "tipo": "sin_respuesta",
+  "reservada": true,
+  "estabilidad": 1.0,
+  "fallos": {},
+  "llamadas": 0,
+  "tokens": 0,
+  "primera_respuesta": "No tengo información sobre eso en los documentos disponibles."
+ }
+]

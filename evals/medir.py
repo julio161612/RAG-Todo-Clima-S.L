@@ -84,3 +84,16 @@ def medir_respuestas(db, cliente, chunks: list[dict], reranker, preguntas: list[
                       "fallos": dict(fallos), "llamadas": llamadas,
                       "tokens": tokens, "primera_respuesta": primera})
     return filas
+
+
+def resumir_respuestas(filas: list[dict], preguntas: list[dict]) -> dict:
+    """Resume una pasada real. Las preguntas con 'aceptado' se muestran pero no cuentan en la tasa."""
+    aceptadas = {p["id"] for p in preguntas if "aceptado" in p}
+    contadas = [f for f in filas if f["id"] not in aceptadas]
+    perfectas = sum(f["estabilidad"] == 1.0 for f in contadas)
+    return {"preguntas": len(contadas), "perfectas": perfectas,
+            "tasa": round(perfectas / len(contadas), 2) if contadas else None,
+            "fallos": [f["id"] for f in contadas if f["estabilidad"] < 1.0],
+            "aceptados": [f["id"] for f in filas if f["id"] in aceptadas],
+            "llamadas": sum(f["llamadas"] for f in filas),
+            "tokens": sum(f["tokens"] for f in filas)}
