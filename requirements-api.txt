@@ -1,0 +1,19 @@
+# Dependencias SOLO de la API (lo que se instala en la imagen final).
+# La ingesta (PDF, OCR, troceado) usa requirements.txt completo y se ejecuta en otra etapa del build.
+
+# Búsqueda: Chroma (vectores) + BM25 (palabras exactas)
+langchain-core>=0.3
+langchain-chroma>=0.2
+chromadb>=0.5
+rank-bm25>=0.2.2
+
+# Modelos locales: embeddings y reranker
+fastembed>=0.4
+
+# Generación de respuestas (Claude)
+anthropic>=1.0
+python-dotenv>=1.0
+
+# Servidor web
+fastapi>=0.115
+uvicorn>=0.30
