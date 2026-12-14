@@ -1,15 +1,17 @@
 import logging
 import os
+import time
 from contextlib import asynccontextmanager
 from pathlib import Path
 
 import anthropic
 from dotenv import load_dotenv
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.consulta import abrir_indice, cargar_chunks, cargar_reranker, responder
+from app.limites import ip_cliente, limitar_por_cliente
 from ingesta import config
 
 
@@ -22,6 +24,8 @@ async def ciclo_de_vida(app: FastAPI):
     app.state.cliente = anthropic.Anthropic()     # una sola vez
     app.state.chunks = cargar_chunks()            # una sola vez (texto para BM25)
     app.state.reranker = cargar_reranker()        # una sola vez (~2 s, 0,57 GB)
+    app.state.registros_visitantes = {}           # IP -> instantes de sus preguntas recientes
+    app.state.limite_visitante = (config.LIMITE_PREGUNTAS_VISITANTE, config.VENTANA_VISITANTE_S)
     yield
 
 
@@ -56,6 +60,13 @@ class RespuestaOut(BaseModel):
 @app.post("/preguntar", response_model=RespuestaOut)
 def endpoint_preguntar(entrada: PreguntaIn, request: Request):
     estado = request.app.state
+    visitante = ip_cliente(request.headers.get("x-forwarded-for"),
+                           request.client.host if request.client else "desconocida")
+    espera = limitar_por_cliente(estado.registros_visitantes, visitante, time.monotonic(),
+                                 *estado.limite_visitante)
+    if espera:
+        raise HTTPException(status_code=429, headers={"Retry-After": str(espera)},
+                            detail=f"Demasiadas preguntas. Vuelve a intentarlo en {espera} segundos.")
     return responder(entrada.pregunta, estado.db, estado.cliente, estado.chunks, estado.reranker)
 
 

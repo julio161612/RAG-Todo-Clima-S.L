@@ -13,6 +13,13 @@ def limitar_por_cliente(registros: dict[str, list[float]], cliente: str, ahora: 
     return 0
 
 
+def ip_cliente(x_forwarded_for: str | None, ip_conexion: str) -> str:
+    """IP del visitante. Detrás de Cloud Run, Google AÑADE al final de X-Forwarded-For la IP real:
+    ese último valor no lo puede falsificar el cliente (el primero sí)."""
+    entradas = [e.strip() for e in (x_forwarded_for or "").split(",") if e.strip()]
+    return entradas[-1] if entradas else ip_conexion
+
+
 def limitar_global_diario(estado: dict, hoy: str, maximo: int) -> bool:
     """Tope de llamadas a Claude por día para toda la demo. True = queda cupo (y lo consume)."""
     if estado.get("dia") != hoy:                 # día nuevo: el contador vuelve a cero

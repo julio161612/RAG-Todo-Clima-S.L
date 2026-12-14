@@ -4,6 +4,7 @@ Decisión de diseño: los metadatos van en un manifiesto explícito (un dicciona
 adivinarlos con expresiones regulares. Es más fiable y es lo que haría un equipo real: el
 manifiesto vive en el repositorio y se revisa como cualquier otro cambio.
 """
+import os
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent
@@ -34,6 +35,13 @@ UMBRAL_DISTANCIA = 1.3
 #     que un paso falso, que el prompt cubre). Descarta 13 de 23 fragmentos de ruido.
 # La escala depende del modelo: si cambias de reranker, recalíbrala.
 UMBRAL_RERANKER = -4.0
+
+# Límites de la demo pública (se pueden cambiar con variables de entorno, sin reconstruir la imagen).
+# Contadores en memoria: se reinician si la instancia se reinicia. El techo de gasto duro es el
+# límite mensual de la cuenta de Anthropic, no estos números.
+LIMITE_PREGUNTAS_VISITANTE = int(os.getenv("LIMITE_PREGUNTAS_VISITANTE", "10"))   # por ventana
+VENTANA_VISITANTE_S = int(os.getenv("VENTANA_VISITANTE_S", "3600"))               # 1 hora
+LIMITE_LLAMADAS_DIA = int(os.getenv("LIMITE_LLAMADAS_DIA", "100"))                # a Claude, toda la demo
 
 # Sube este número cada vez que cambies limpiar_texto o quitar_cabeceras_y_pies:
 # fuerza a reindexar todo, porque los chunks guardados ya no serían los mismos.
