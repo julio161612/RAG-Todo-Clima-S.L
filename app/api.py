@@ -2,6 +2,7 @@ import logging
 import os
 import time
 from contextlib import asynccontextmanager
+from datetime import datetime, timezone
 from pathlib import Path
 
 import anthropic
@@ -11,7 +12,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.consulta import abrir_indice, cargar_chunks, cargar_reranker, responder
-from app.limites import ip_cliente, limitar_por_cliente
+from app.limites import ip_cliente, limitar_global_diario, limitar_por_cliente
 from ingesta import config
 
 
@@ -26,6 +27,8 @@ async def ciclo_de_vida(app: FastAPI):
     app.state.reranker = cargar_reranker()        # una sola vez (~2 s, 0,57 GB)
     app.state.registros_visitantes = {}           # IP -> instantes de sus preguntas recientes
     app.state.limite_visitante = (config.LIMITE_PREGUNTAS_VISITANTE, config.VENTANA_VISITANTE_S)
+    app.state.limite_diario = {}                  # {"dia": ..., "usadas": ...}
+    app.state.max_llamadas_dia = config.LIMITE_LLAMADAS_DIA
     yield
 
 
@@ -67,7 +70,11 @@ def endpoint_preguntar(entrada: PreguntaIn, request: Request):
     if espera:
         raise HTTPException(status_code=429, headers={"Retry-After": str(espera)},
                             detail=f"Demasiadas preguntas. Vuelve a intentarlo en {espera} segundos.")
-    return responder(entrada.pregunta, estado.db, estado.cliente, estado.chunks, estado.reranker)
+    hoy = datetime.now(timezone.utc).date().isoformat()
+    def queda_cupo() -> bool:        # se consulta justo antes de llamar a Claude
+        return limitar_global_diario(estado.limite_diario, hoy, estado.max_llamadas_dia)
+    return responder(entrada.pregunta, estado.db, estado.cliente, estado.chunks, estado.reranker,
+                     permiso_llamada=queda_cupo)
 
 
 @app.get("/health")

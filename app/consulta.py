@@ -14,6 +14,7 @@ from ingesta import config
 
 
 SIN_INFORMACION = "No tengo información sobre eso en los documentos disponibles."
+LIMITE_DIARIO = "La demo alcanzó su límite diario de consultas. Vuelve mañana."
 
 SYSTEM_PROMPT = f"""Eres el asistente interno de Todo Clima S.L. Respondes preguntas usando \
 EXCLUSIVAMENTE los fragmentos de documentos que aparecen dentro de <fragmentos>.
@@ -88,12 +89,15 @@ def construir_contexto(resultados: list[tuple[Document, float]]) -> tuple[str, d
 
 
 def preguntar(pregunta: str, db: Chroma, cliente: anthropic.Anthropic,
-              chunks: list[dict], reranker) -> dict:
+              chunks: list[dict], reranker, permiso_llamada=None) -> dict:
     candidatos = recuperar_candidatos(db, chunks, pregunta)
     relevantes = filtrar_por_puntuacion(reordenar(reranker, pregunta, candidatos))
     if not relevantes:                                   # sin evidencia: ni se llama a Claude
         return {"respuesta": SIN_INFORMACION, "fuentes": {},
                 "tokens": {"entrada": 0, "salida": 0}, "stop_reason": "sin_llamada"}
+    if permiso_llamada and not permiso_llamada():        # tope diario: solo cuenta lo que cuesta dinero
+        return {"respuesta": LIMITE_DIARIO, "fuentes": {},
+                "tokens": {"entrada": 0, "salida": 0}, "stop_reason": "limite_diario"}
     contexto, fuentes = construir_contexto(relevantes)
     usuario = f"<fragmentos>\n{contexto}\n</fragmentos>\n\nPregunta: {pregunta}"
     r = cliente.messages.create(model=config.MODELO_LLM, max_tokens=1024,
@@ -113,8 +117,8 @@ def resolver_citas(respuesta: str, fuentes: dict[int, dict]) -> tuple[list[dict]
 
 
 def responder(pregunta: str, db: Chroma, cliente: anthropic.Anthropic,
-              chunks: list[dict], reranker) -> dict:
-    salida = preguntar(pregunta, db, cliente, chunks, reranker)
+              chunks: list[dict], reranker, permiso_llamada=None) -> dict:
+    salida = preguntar(pregunta, db, cliente, chunks, reranker, permiso_llamada)
     citas, invalidas = resolver_citas(salida["respuesta"], salida["fuentes"])
     return {"respuesta": salida["respuesta"], "citas": citas, "invalidas": invalidas,
             "tokens": salida["tokens"], "stop_reason": salida["stop_reason"]}
