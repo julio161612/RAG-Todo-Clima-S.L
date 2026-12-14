@@ -1,0 +1,73 @@
+# CI: en cada push construye la imagen en una máquina limpia y comprueba que arranca y responde.
+# No gasta dinero: usa una clave FALSA y solo preguntas que el código corta antes de llamar a Claude.
+# La evaluación completa con Claude (cuesta dinero) se lanza a mano, no aquí.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# Mínimo privilegio: este workflow solo necesita leer el código
+permissions:
+  contents: read
+
+# Si subes otro commit mientras corre uno, cancela el anterior (ahorra minutos)
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  imagen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40          # tope por si algo se queda colgado
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@v4
+
+      - name: Preparar Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Construir la imagen (las 2 etapas)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true                       # la deja disponible en esta máquina para probarla
+          tags: todoclima-api:ci
+          cache-from: type=gha             # reutiliza capas de ejecuciones anteriores
+          cache-to: type=gha,mode=max
+
+      - name: Arrancar el contenedor y esperar a /health
+        run: |
+          docker run -d --name api -p 8080:8080 -e ANTHROPIC_API_KEY=clave-falsa-ci todoclima-api:ci
+          for i in $(seq 1 60); do
+            if curl -fsS http://localhost:8080/health > /dev/null 2>&1; then break; fi
+            sleep 2
+          done
+          curl -fsS http://localhost:8080/health
+
+      - name: Pregunta fuera de tema (debe cortarse sin llamar a Claude)
+        run: |
+          respuesta=$(curl -fsS -X POST http://localhost:8080/preguntar \
+            -H 'Content-Type: application/json' \
+            -d '{"pregunta":"¿Cuál es la capital de Francia?"}')
+          echo "$respuesta"
+          echo "$respuesta" | grep -q '"stop_reason":"sin_llamada"'
+          echo "$respuesta" | grep -q 'No tengo informaci'
+
+      - name: Mostrar el log del contenedor si algo falló
+        if: failure()
+        run: docker logs api
+
+      - name: Arrancar SIN red (todo debe estar dentro de la imagen)
+        run: |
+          docker rm -f api
+          docker run --rm -i --network none -e ANTHROPIC_API_KEY=clave-falsa-ci todoclima-api:ci python - <<'EOF'
+          from fastapi.testclient import TestClient
+          from app.api import app
+          with TestClient(app) as c:
+              r = c.post("/preguntar", json={"pregunta": "¿Cuál es la capital de Francia?"})
+              assert r.status_code == 200, r.status_code
+              assert r.json()["stop_reason"] == "sin_llamada", r.json()
+              print("arranque sin red: OK")
+          EOF
