@@ -50,7 +50,7 @@ jobs:
         run: |
           respuesta=$(curl -fsS -X POST http://localhost:8080/preguntar \
             -H 'Content-Type: application/json' \
-            -d '{"pregunta":"¿Cuál es la capital de Francia?"}')
+            -d '{"pregunta":"\u00bfCu\u00e1l es la capital de Francia?"}')
           echo "$respuesta"
           echo "$respuesta" | grep -q '"stop_reason":"sin_llamada"'
           echo "$respuesta" | grep -q 'No tengo informaci'
@@ -66,7 +66,7 @@ jobs:
           from fastapi.testclient import TestClient
           from app.api import app
           with TestClient(app) as c:
-              r = c.post("/preguntar", json={"pregunta": "¿Cuál es la capital de Francia?"})
+              r = c.post("/preguntar", json={"pregunta": "\u00bfCu\u00e1l es la capital de Francia?"})
               assert r.status_code == 200, r.status_code
               assert r.json()["stop_reason"] == "sin_llamada", r.json()
               print("arranque sin red: OK")
