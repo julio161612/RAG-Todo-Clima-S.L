@@ -11,3 +11,13 @@ def limitar_por_cliente(registros: dict[str, list[float]], cliente: str, ahora: 
     recientes.append(ahora)
     registros[cliente] = recientes
     return 0
+
+
+def limitar_global_diario(estado: dict, hoy: str, maximo: int) -> bool:
+    """Tope de llamadas a Claude por día para toda la demo. True = queda cupo (y lo consume)."""
+    if estado.get("dia") != hoy:                 # día nuevo: el contador vuelve a cero
+        estado["dia"], estado["usadas"] = hoy, 0
+    if estado["usadas"] >= maximo:
+        return False
+    estado["usadas"] += 1
+    return True
