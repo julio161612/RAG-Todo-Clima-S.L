@@ -12,6 +12,8 @@
            placeholder="Escribe tu pregunta…" required autofocus>
     <button type="submit">Preguntar</button>
   </form>
+  <p>O prueba con un ejemplo:</p>
+  <div id="ejemplos"></div>
   <div id="resultado">
     <div id="texto"></div>
     <div id="fuentes"></div>
@@ -19,6 +21,8 @@
   </div>
 
   <style>
+    #ejemplos div { margin-bottom: 0.5rem; }
+    #ejemplos small { color: #555; }
     #resultado { margin-top: 1rem; }
     #texto { white-space: pre-wrap; }                         /* respeta los saltos de línea */
     #aviso { color: #a15c00; margin-top: 0.5rem; }            /* naranja oscuro para distinguirlo */
@@ -63,12 +67,9 @@
       return "Servicio no disponible.";
     }
 
-    formulario.addEventListener("submit", async (evento) => {   // "cuando se envíe el formulario…"
-      evento.preventDefault();                                   // …no recargues la página
-      const pregunta = campo.value.trim();                       // quita espacios de los lados
-      if (!pregunta) return;
-
-      boton.disabled = true;
+    async function enviarPregunta(pregunta) {                    // la usan el formulario y los ejemplos
+      const botones = document.querySelectorAll("button");       // se bloquean TODOS mientras se espera
+      botones.forEach(b => b.disabled = true);
       texto.textContent = "Buscando en los documentos…";
       fuentes.replaceChildren();                                 // que no se vean las de la pregunta anterior
       aviso.textContent = "";
@@ -86,9 +87,43 @@
       } catch (error) {
         texto.textContent = "No se pudo conectar con el servicio.";
       } finally {
-        boton.disabled = false;                                  // pase lo que pase
+        botones.forEach(b => b.disabled = false);                // pase lo que pase
       }
+    }
+
+    formulario.addEventListener("submit", (evento) => {         // "cuando se envíe el formulario…"
+      evento.preventDefault();                                   // …no recargues la página
+      const pregunta = campo.value.trim();                       // quita espacios de los lados
+      if (pregunta) enviarPregunta(pregunta);
     });
+
+    // Preguntas de ejemplo: cada una enseña un comportamiento distinto del sistema
+    const EJEMPLOS = [
+      { pregunta: "¿Cuántos días de vacaciones tengo al año?",
+        muestra: "Usa la política vigente (v2) y no la antigua." },
+      { pregunta: "¿Qué significa el error E-12 en el AC-200?",
+        muestra: "Filtra por modelo y cita el manual y la página." },
+      { pregunta: "¿Qué garantía tiene el AC-300?",
+        muestra: "Dos documentos se contradicen: la respuesta lo avisa." },
+      { pregunta: "¿Cuál es la capital de Francia?",
+        muestra: "Fuera de tema: se corta sin gastar y responde «No tengo información»." },
+    ];
+
+    function pintarEjemplos() {
+      const contenedor = document.getElementById("ejemplos");
+      for (const e of EJEMPLOS) {
+        const fila = document.createElement("div");
+        const b = document.createElement("button");
+        b.type = "button";                                       // que no envíe el formulario
+        b.textContent = e.pregunta;
+        b.addEventListener("click", () => { campo.value = e.pregunta; enviarPregunta(e.pregunta); });
+        const nota = document.createElement("small");
+        nota.textContent = " " + e.muestra;
+        fila.append(b, nota);
+        contenedor.append(fila);
+      }
+    }
+    pintarEjemplos();
   </script>
 </body>
 </html>
