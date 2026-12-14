@@ -55,8 +55,10 @@
       aviso.textContent = avisos.length ? "Aviso: " + avisos.join(" ") : "";
     }
 
-    function mensajeDeError(estado) {
+    function mensajeDeError(estado, espera) {
       if (estado === 422) return "La pregunta no es válida (entre 1 y 500 caracteres).";
+      if (estado === 429)                                       // espera = cabecera Retry-After (segundos)
+        return `Has hecho muchas preguntas seguidas. Vuelve a intentarlo en ${espera ? espera + " segundos" : "unos segundos"}.`;
       if (estado === 503) return "El servicio está ocupado. Inténtalo de nuevo en un momento.";
       return "Servicio no disponible.";
     }
@@ -77,7 +79,7 @@
           body: JSON.stringify({ pregunta }),                    // convierte {pregunta: "..."} a texto JSON
         });
         if (!respuesta.ok) {
-          texto.textContent = mensajeDeError(respuesta.status);
+          texto.textContent = mensajeDeError(respuesta.status, respuesta.headers.get("Retry-After"));
           return;                                                // el finally desbloquea el botón igualmente
         }
         pintarRespuesta(await respuesta.json());                 // solo se lee el JSON si todo fue bien
