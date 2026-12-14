@@ -34,6 +34,7 @@
     const texto = document.getElementById("texto");
     const fuentes = document.getElementById("fuentes");
     const aviso = document.getElementById("aviso");
+    const MS_RESPUESTA_LENTA = 12000;                            // a partir de aquí se avisa de que tarda
 
     function pintarRespuesta(datos) {
       texto.textContent = datos.respuesta;
@@ -71,6 +72,9 @@
       const botones = document.querySelectorAll("button");       // se bloquean TODOS mientras se espera
       botones.forEach(b => b.disabled = true);
       texto.textContent = "Buscando en los documentos…";
+      const avisoLento = setTimeout(() => {                      // una respuesta normal tarda ~5 s
+        texto.textContent = "Está tardando más de lo habitual: el servicio puede estar arrancando. Espera unos segundos más…";
+      }, MS_RESPUESTA_LENTA);
       fuentes.replaceChildren();                                 // que no se vean las de la pregunta anterior
       aviso.textContent = "";
       try {
@@ -87,6 +91,7 @@
       } catch (error) {
         texto.textContent = "No se pudo conectar con el servicio.";
       } finally {
+        clearTimeout(avisoLento);                                // si ya respondió, que no pise la respuesta
         botones.forEach(b => b.disabled = false);                // pase lo que pase
       }
     }
