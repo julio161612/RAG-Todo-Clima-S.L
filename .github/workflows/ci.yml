@@ -1,4 +1,5 @@
-# CI: en cada push construye la imagen en una máquina limpia y comprueba que arranca y responde.
+# CI: en cada push ejecuta las pruebas y, si pasan, construye la imagen en una máquina limpia y
+# comprueba que arranca y responde.
 # No gasta dinero: usa una clave FALSA y solo preguntas que el código corta antes de llamar a Claude.
 # La evaluación completa con Claude (cuesta dinero) se lanza a mano, no aquí.
 name: CI
@@ -18,7 +19,28 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@v4
+
+      - name: Preparar Python 3.12 (el mismo que la imagen)
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-api.lock
+
+      - name: Instalar las dependencias de la API (versiones exactas) y las de las pruebas
+        run: pip install -r requirements-api.lock pytest httpx
+
+      - name: Ejecutar las pruebas (sin red, sin modelos y sin gastar dinero)
+        run: pytest
+
   imagen:
+    needs: pruebas               # si las pruebas fallan, no se pierden 5 minutos construyendo la imagen
     runs-on: ubuntu-latest
     timeout-minutes: 40          # tope por si algo se queda colgado
     steps:
