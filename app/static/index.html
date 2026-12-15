@@ -3,106 +3,390 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
   <title>Asistente Todo Clima S.L.</title>
+  <style>
+    :root {
+      --fondo: #f4f7fb;  --superficie: #ffffff;  --borde: #dde5ee;
+      --texto: #18222e;  --suave: #5a6b7c;
+      --primario: #0a6cc4;  --primario-texto: #ffffff;  --primario-suave: #e6f1fb;
+      --ok: #0f7b4d;  --ok-suave: #e3f5ec;
+      --aviso: #8a5200;  --aviso-suave: #fff3dc;
+      --sombra: 0 1px 2px rgba(16, 32, 48, .06), 0 4px 14px rgba(16, 32, 48, .06);
+      --radio: 14px;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --fondo: #0e151d;  --superficie: #16202b;  --borde: #263443;
+        --texto: #e7eef5;  --suave: #9db0c2;
+        --primario: #4ca3f0;  --primario-texto: #06121e;  --primario-suave: #12304b;
+        --ok: #4cc790;  --ok-suave: #12301f;
+        --aviso: #f0b35a;  --aviso-suave: #33260f;
+        --sombra: none;
+      }
+    }
+    * { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; }
+    body {
+      margin: 0; background: var(--fondo); color: var(--texto);
+      font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+    :focus-visible { outline: 2px solid var(--primario); outline-offset: 2px; }
+
+    .app { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }
+
+    /* ---- cabecera ---- */
+    .cabecera {
+      position: sticky; top: 0; z-index: 5; border-bottom: 1px solid var(--borde);
+      background: color-mix(in srgb, var(--fondo) 88%, transparent); backdrop-filter: blur(8px);
+    }
+    .cabecera-interior { max-width: 820px; margin: 0 auto; padding: .8rem 1.1rem; display: flex; align-items: center; gap: .8rem; }
+    .logo, .avatar {
+      flex: none; display: grid; place-items: center; color: #fff;
+      background: linear-gradient(135deg, #1e88e5, #00a3a3);
+    }
+    .logo { width: 38px; height: 38px; border-radius: 11px; }
+    .avatar { width: 32px; height: 32px; border-radius: 10px; }
+    .cabecera h1 { font-size: 1.02rem; line-height: 1.25; margin: 0; font-weight: 650; }
+    .cabecera p { margin: 0; font-size: .8rem; color: var(--suave); }
+    .etiqueta {
+      margin-left: auto; font-size: .72rem; font-weight: 650; letter-spacing: .04em; text-transform: uppercase;
+      padding: .25rem .6rem; border-radius: 999px; background: var(--primario-suave); color: var(--primario);
+    }
+
+    /* ---- contenido ---- */
+    .contenido { flex: 1; width: 100%; max-width: 820px; margin: 0 auto; padding: 1.4rem 1.1rem 1rem; }
+
+    /* vista de bienvenida / vista de conversación: las alterna el JavaScript con el atributo hidden */
+    [hidden] { display: none !important; }
+
+    .bienvenida h2 { font-size: clamp(1.5rem, 4.5vw, 2rem); line-height: 1.2; margin: 1rem 0 .6rem; letter-spacing: -.01em; }
+    .lead { color: var(--suave); max-width: 62ch; margin: 0 0 1.1rem; }
+    .ventajas { display: flex; flex-wrap: wrap; gap: .5rem; margin: 0 0 1.7rem; padding: 0; list-style: none; }
+    .ventajas li {
+      font-size: .85rem; padding: .32rem .75rem; border: 1px solid var(--borde); border-radius: 999px;
+      background: var(--superficie); display: flex; gap: .4rem; align-items: center;
+    }
+    .ventajas li::before { content: "✓"; color: var(--ok); font-weight: 700; }
+    .rotulo { font-size: .78rem; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; color: var(--suave); margin: 0 0 .6rem; }
+    .ejemplos { display: grid; grid-template-columns: repeat(2, 1fr); gap: .75rem; }
+    @media (max-width: 640px) { .ejemplos { grid-template-columns: 1fr; } }
+    .ejemplo {
+      text-align: left; font: inherit; color: inherit; cursor: pointer;
+      background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--radio);
+      padding: .9rem 1rem; box-shadow: var(--sombra); transition: border-color .15s, transform .15s;
+    }
+    .ejemplo:hover { border-color: var(--primario); transform: translateY(-1px); }
+    .ejemplo strong { display: block; font-weight: 620; margin-bottom: .25rem; }
+    .ejemplo span { font-size: .85rem; color: var(--suave); }
+
+    /* ---- conversación ---- */
+    .mensaje { display: flex; gap: .7rem; margin: 0 0 1.3rem; }
+    .mensaje.usuario { justify-content: flex-end; }
+    .burbuja-usuario {
+      max-width: 85%; background: var(--primario); color: var(--primario-texto);
+      padding: .65rem .95rem; border-radius: 16px 16px 4px 16px;
+    }
+    .respuesta { min-width: 0; flex: 1; }
+    .respuesta-texto {
+      background: var(--superficie); border: 1px solid var(--borde); border-radius: 4px 16px 16px 16px;
+      padding: .8rem 1rem; white-space: pre-wrap; box-shadow: var(--sombra);
+    }
+    .cita {
+      display: inline-grid; place-items: center; min-width: 1.35rem; height: 1.35rem; padding: 0 .3rem; margin: 0 .1rem;
+      border-radius: 6px; background: var(--primario-suave); color: var(--primario);
+      font-size: .74rem; font-weight: 700; vertical-align: .08em;
+    }
+    .fuentes { margin: .7rem 0 0; display: grid; gap: .45rem; }
+    .fuente {
+      display: flex; gap: .65rem; align-items: center; border: 1px solid var(--borde); border-radius: 11px;
+      padding: .5rem .75rem; background: var(--superficie); font-size: .86rem;
+    }
+    .fuente .cita { margin: 0; flex: none; }
+    .fuente b { font-weight: 620; }
+    .fuente small { color: var(--suave); display: block; }
+    .meta { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .6rem; }
+    .pildora { font-size: .74rem; padding: .2rem .55rem; border-radius: 999px; border: 1px solid var(--borde); color: var(--suave); background: var(--superficie); }
+    .pildora.ok { color: var(--ok); background: var(--ok-suave); border-color: transparent; }
+    .tarjeta-aviso { border-radius: 12px; padding: .7rem .95rem; background: var(--aviso-suave); color: var(--aviso); font-size: .92rem; }
+    .espera { color: var(--suave); }
+    .seg, .grupo-citas { white-space: nowrap; }
+    .tarjeta-aviso { margin: 0 0 1.3rem; }
+    .respuesta .tarjeta-aviso { margin: .6rem 0 0; }
+    .barra-entrada { z-index: 4; }
+    .puntos { display: inline-flex; gap: 4px; vertical-align: middle; margin-right: .55rem; }
+    .puntos i { width: 7px; height: 7px; border-radius: 50%; background: var(--primario); animation: rebote 1s infinite ease-in-out; }
+    .puntos i:nth-child(2) { animation-delay: .15s; }
+    .puntos i:nth-child(3) { animation-delay: .3s; }
+    @keyframes rebote { 0%, 80%, 100% { opacity: .25; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-3px); } }
+    @media (prefers-reduced-motion: reduce) { .puntos i { animation: none; opacity: .6; } }
+
+    /* ---- barra de entrada ---- */
+    .barra-entrada {
+      position: sticky; bottom: 0; padding: .8rem 1.1rem calc(.8rem + env(safe-area-inset-bottom));
+      background: linear-gradient(to top, var(--fondo) 72%, transparent);
+    }
+    .barra-interior { max-width: 820px; margin: 0 auto; }
+    .formulario {
+      display: flex; align-items: flex-end; gap: .5rem; background: var(--superficie);
+      border: 1px solid var(--borde); border-radius: 16px; padding: .45rem .45rem .45rem .95rem; box-shadow: var(--sombra);
+    }
+    .formulario:focus-within { border-color: var(--primario); box-shadow: 0 0 0 3px color-mix(in srgb, var(--primario) 22%, transparent); }
+    .formulario textarea {
+      flex: 1; resize: none; border: 0; outline: 0; background: transparent; color: inherit;
+      font: inherit; max-height: 9rem; padding: .4rem 0;
+    }
+    .enviar {
+      flex: none; width: 40px; height: 40px; border: 0; border-radius: 12px; cursor: pointer;
+      background: var(--primario); color: var(--primario-texto); display: grid; place-items: center;
+    }
+    .enviar:disabled { opacity: .45; cursor: not-allowed; }
+    .pie { display: flex; justify-content: space-between; gap: .4rem 1rem; flex-wrap: wrap; margin: .55rem .2rem 0; font-size: .76rem; color: var(--suave); }
+    .pie .contador.casi { color: var(--aviso); font-weight: 650; }
+  </style>
 </head>
 <body>
-  <h1>Asistente de documentación — Todo Clima S.L.</h1>
-  <form id="formulario">
-    <input id="pregunta" type="text" maxlength="500"
-           placeholder="Escribe tu pregunta…" required autofocus>
-    <button type="submit">Preguntar</button>
-  </form>
-  <p>O prueba con un ejemplo:</p>
-  <div id="ejemplos"></div>
-  <div id="resultado">
-    <div id="texto"></div>
-    <div id="fuentes"></div>
-    <div id="aviso"></div>
+  <div class="app">
+
+    <header class="cabecera">
+      <div class="cabecera-interior">
+        <div class="logo" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7"/><path d="M9.5 3.8 12 6l2.5-2.2M9.5 20.2 12 18l2.5 2.2" /></svg>
+        </div>
+        <div>
+          <h1>Asistente de documentación</h1>
+          <p>Todo Clima S.L. · responde solo con los documentos internos</p>
+        </div>
+        <span class="etiqueta">Demo</span>
+      </div>
+    </header>
+
+    <main class="contenido">
+
+      <section id="vista-bienvenida" class="bienvenida">
+        <h2>Pregunta a los documentos de Todo Clima</h2>
+        <p class="lead">Un asistente que busca en los manuales y políticas de la empresa y responde citando el documento y la página. Si la respuesta no está en los documentos, no se la inventa.</p>
+        <ul class="ventajas">
+          <li>Cita documento y página</li>
+          <li>Usa la versión vigente</li>
+          <li>Fuera de tema: no inventa</li>
+        </ul>
+        <p class="rotulo">Prueba con un ejemplo</p>
+        <div id="ejemplos" class="ejemplos"></div>
+      </section>
+
+      <section id="vista-conversacion" hidden aria-live="polite"></section>
+
+    </main>
+
+    <div class="barra-entrada">
+      <div class="barra-interior">
+        <form id="formulario" class="formulario">
+          <textarea id="pregunta" rows="1" maxlength="500" placeholder="Escribe tu pregunta…" aria-label="Tu pregunta" autofocus></textarea>
+          <button class="enviar" type="submit" aria-label="Enviar pregunta">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+          </button>
+        </form>
+        <p class="pie"><span>Documentos ficticios de una empresa inventada · hasta 10 preguntas por hora · cada pregunta se responde por separado</span><span id="contador" class="contador">0 / 500</span></p>
+      </div>
+    </div>
+
   </div>
 
-  <style>
-    #ejemplos div { margin-bottom: 0.5rem; }
-    #ejemplos small { color: #555; }
-    #resultado { margin-top: 1rem; }
-    #texto { white-space: pre-wrap; }                         /* respeta los saltos de línea */
-    #aviso { color: #a15c00; margin-top: 0.5rem; }            /* naranja oscuro para distinguirlo */
-  </style>
+  <!-- Plantilla del avatar del asistente: se copia en cada respuesta (contenido fijo, sin datos del usuario) -->
+  <template id="plantilla-avatar">
+    <div class="avatar" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7"/></svg></div>
+  </template>
+
   <script>
+    const MAX_CARACTERES = 500;
+    const MS_RESPUESTA_LENTA = 12000;                           // a partir de aquí se avisa de que tarda
     const formulario = document.getElementById("formulario");   // busca cada elemento por su id
     const campo = document.getElementById("pregunta");
-    const boton = formulario.querySelector("button");
-    const texto = document.getElementById("texto");
-    const fuentes = document.getElementById("fuentes");
-    const aviso = document.getElementById("aviso");
-    const MS_RESPUESTA_LENTA = 12000;                            // a partir de aquí se avisa de que tarda
+    const contador = document.getElementById("contador");
+    const vistaBienvenida = document.getElementById("vista-bienvenida");
+    const vistaConversacion = document.getElementById("vista-conversacion");
 
-    function pintarRespuesta(datos) {
-      texto.textContent = datos.respuesta;
+    // ---------- pequeñas ayudas para construir elementos (siempre con textContent, nunca innerHTML) ----------
+    function crear(etiqueta, clase, texto) {
+      const el = document.createElement(etiqueta);
+      if (clase) el.className = clase;
+      if (texto !== undefined) el.textContent = texto;
+      return el;
+    }
 
-      fuentes.replaceChildren();                       // vacía lo de la pregunta anterior
-      if (datos.citas.length > 0) {
-        const titulo = document.createElement("h3");
-        titulo.textContent = "Fuentes";
-        const lista = document.createElement("ul");
-        for (const c of datos.citas) {
-          const li = document.createElement("li");
-          li.textContent = `[${c.n}] ${c.documento}, pág. ${c.pagina} (${c.titulo})`;
-          lista.append(li);
-        }
-        fuentes.append(titulo, lista);
-      }
-
-      const avisos = [];
-      if (datos.invalidas.length > 0)
-        avisos.push("Referencias no verificadas: " + datos.invalidas.map(n => `[${n}]`).join(", "));
-      if (datos.stop_reason === "max_tokens")
-        avisos.push("La respuesta se cortó por longitud.");
-      aviso.textContent = avisos.length ? "Aviso: " + avisos.join(" ") : "";
+    function formatearSegundos(ms) {                            // 9312 -> "9,3 s"
+      return (ms / 1000).toFixed(1).replace(".", ",") + " s";
     }
 
     function mensajeDeError(estado, espera) {
       if (estado === 422) return "La pregunta no es válida (entre 1 y 500 caracteres).";
-      if (estado === 429)                                       // espera = cabecera Retry-After (segundos)
-        return `Has hecho muchas preguntas seguidas. Vuelve a intentarlo en ${espera ? espera + " segundos" : "unos segundos"}.`;
+      if (estado === 429) {                                     // espera = cabecera Retry-After (segundos)
+        const segundos = Number(espera);
+        let cuanto = "unos segundos";
+        if (segundos >= 90) cuanto = Math.ceil(segundos / 60) + " minutos";
+        else if (segundos > 0) cuanto = Math.ceil(segundos) + " segundos";
+        return `Has hecho muchas preguntas seguidas. Vuelve a intentarlo en ${cuanto}.`;
+      }
       if (estado === 503) return "El servicio está ocupado. Inténtalo de nuevo en un momento.";
       return "Servicio no disponible.";
     }
 
-    async function enviarPregunta(pregunta) {                    // la usan el formulario y los ejemplos
-      const botones = document.querySelectorAll("button");       // se bloquean TODOS mientras se espera
-      botones.forEach(b => b.disabled = true);
-      texto.textContent = "Buscando en los documentos…";
-      const avisoLento = setTimeout(() => {                      // una respuesta normal tarda ~5 s
-        texto.textContent = "Está tardando más de lo habitual: el servicio puede estar arrancando. Espera unos segundos más…";
-      }, MS_RESPUESTA_LENTA);
-      fuentes.replaceChildren();                                 // que no se vean las de la pregunta anterior
-      aviso.textContent = "";
+    // ---------- texto de la respuesta con las citas [n] convertidas en chips ----------
+    function rellenarTexto(contenedor, texto, validas) {        // validas: Set con los n que el servidor verificó
+      contenedor.replaceChildren();
+      let desde = 0;
+      const patron = /(?:\[(\d+)\]\s*)+/g;                      // una o varias citas seguidas: [1][2]
+      for (const m of texto.matchAll(patron)) {
+        const numeros = [...m[0].matchAll(/\[(\d+)\]/g)].map(x => Number(x[1]));
+        if (!numeros.every(n => validas.has(n))) continue;      // si alguna no está verificada, se deja como texto
+        contenedor.append(texto.slice(desde, m.index));
+        const grupo = crear("span", "grupo-citas");
+        for (const n of numeros) grupo.append(crear("span", "cita", String(n)));
+        contenedor.append(grupo);
+        desde = m.index + m[0].length;
+      }
+      contenedor.append(texto.slice(desde));
+    }
+
+    function crearFuentes(citas) {
+      const lista = crear("div", "fuentes");
+      for (const c of citas) {
+        const fila = crear("div", "fuente");
+        const datos = document.createElement("div");
+        datos.append(crear("b", "", `${c.documento} · pág. ${c.pagina}`));
+        if (c.titulo) datos.append(crear("small", "", c.titulo));
+        fila.append(crear("span", "cita", String(c.n)), datos);
+        lista.append(fila);
+      }
+      return lista;
+    }
+
+    function crearEtiquetas(datos, ms) {
+      const meta = crear("div", "meta");
+      if (datos.stop_reason === "sin_llamada")
+        meta.append(crear("span", "pildora ok", "Sin llamada a Claude · 0 €"));
+      if (datos.stop_reason === "limite_diario")
+        meta.append(crear("span", "pildora", "Límite diario de la demo alcanzado"));
+      meta.append(crear("span", "pildora", formatearSegundos(ms)));
+      const tokens = datos.tokens.entrada + datos.tokens.salida;
+      if (tokens > 0) meta.append(crear("span", "pildora", `${tokens.toLocaleString("es-ES")} tokens`));
+      return meta;
+    }
+
+    function pintarRespuesta(datos, ms, caja) {                 // caja = el .respuesta que estaba en "buscando…"
+      const validas = new Set(datos.citas.map(c => c.n));
+      const texto = crear("div", "respuesta-texto");
+      rellenarTexto(texto, datos.respuesta, validas);
+      caja.replaceChildren(texto);
+      if (datos.citas.length > 0) caja.append(crearFuentes(datos.citas));
+      caja.append(crearEtiquetas(datos, ms));
+      const avisos = [];
+      if (datos.invalidas.length > 0)
+        avisos.push("Referencias no verificadas: " + datos.invalidas.map(n => `[${n}]`).join(", ") + ".");
+      if (datos.stop_reason === "max_tokens") avisos.push("La respuesta se cortó por longitud.");
+      if (avisos.length) caja.append(crear("div", "tarjeta-aviso", "Aviso: " + avisos.join(" ")));
+    }
+
+    // ---------- conversación en pantalla ----------
+    function mostrarConversacion() {
+      vistaBienvenida.hidden = true;
+      vistaConversacion.hidden = false;
+    }
+
+    function irAlFinal() {
+      window.scrollTo({ top: document.documentElement.scrollHeight });
+    }
+
+    function anadirPregunta(pregunta) {
+      const fila = crear("div", "mensaje usuario");
+      fila.append(crear("div", "burbuja-usuario", pregunta));
+      vistaConversacion.append(fila);
+    }
+
+    function anadirBurbujaEspera() {                            // devuelve la caja donde luego irá la respuesta
+      const fila = crear("div", "mensaje");
+      fila.append(document.getElementById("plantilla-avatar").content.cloneNode(true));
+      const caja = crear("div", "respuesta");
+      fila.append(caja);
+      vistaConversacion.append(fila);
+      return caja;
+    }
+
+    function pintarEspera(caja, segundos) {
+      const texto = crear("div", "respuesta-texto espera");
+      const puntos = crear("span", "puntos");
+      puntos.append(document.createElement("i"), document.createElement("i"), document.createElement("i"));
+      const frase = segundos * 1000 >= MS_RESPUESTA_LENTA
+        ? "Está tardando más de lo habitual: el servicio puede estar arrancando. Espera unos segundos más… "
+        : "Buscando en los documentos… ";
+      texto.append(puntos, frase, crear("span", "seg", segundos + " s"));
+      caja.replaceChildren(texto);
+    }
+
+    function pintarError(caja, mensaje) {
+      caja.replaceChildren(crear("div", "tarjeta-aviso", mensaje));
+    }
+
+    // ---------- envío ----------
+    function bloquear(si) {
+      document.querySelectorAll("button, textarea").forEach(el => el.disabled = si);   // se bloquea TODO mientras se espera
+    }
+
+    async function enviarPregunta(pregunta) {                   // la usan el formulario y los ejemplos
+      mostrarConversacion();
+      anadirPregunta(pregunta);
+      const caja = anadirBurbujaEspera();
+      campo.value = "";
+      actualizarCampo();
+      bloquear(true);
+      const inicio = performance.now();
+      pintarEspera(caja, 0);
+      irAlFinal();
+      const reloj = setInterval(() => pintarEspera(caja, Math.floor((performance.now() - inicio) / 1000)), 1000);
       try {
-        const respuesta = await fetch("/preguntar", {            // envía la petición y ESPERA
+        const respuesta = await fetch("/preguntar", {           // envía la petición y ESPERA
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ pregunta }),                    // convierte {pregunta: "..."} a texto JSON
+          body: JSON.stringify({ pregunta }),                   // convierte {pregunta: "..."} a texto JSON
         });
         if (!respuesta.ok) {
-          texto.textContent = mensajeDeError(respuesta.status, respuesta.headers.get("Retry-After"));
-          return;                                                // el finally desbloquea el botón igualmente
+          pintarError(caja, mensajeDeError(respuesta.status, respuesta.headers.get("Retry-After")));
+          return;                                               // el finally desbloquea todo igualmente
         }
-        pintarRespuesta(await respuesta.json());                 // solo se lee el JSON si todo fue bien
+        pintarRespuesta(await respuesta.json(), performance.now() - inicio, caja);
       } catch (error) {
-        texto.textContent = "No se pudo conectar con el servicio.";
+        pintarError(caja, "No se pudo conectar con el servicio.");
       } finally {
-        clearTimeout(avisoLento);                                // si ya respondió, que no pise la respuesta
-        botones.forEach(b => b.disabled = false);                // pase lo que pase
+        clearInterval(reloj);                                   // si ya respondió, que no pise la respuesta
+        bloquear(false);                                        // pase lo que pase
+        if (!window.matchMedia("(pointer: coarse)").matches) campo.focus();   // en el móvil no se abre el teclado solo
+        irAlFinal();
       }
     }
 
+    // ---------- caja de escritura ----------
+    function actualizarCampo() {
+      campo.style.height = "auto";
+      campo.style.height = campo.scrollHeight + "px";           // crece con el texto (hasta max-height)
+      contador.textContent = `${campo.value.length} / ${MAX_CARACTERES}`;
+      contador.classList.toggle("casi", campo.value.length >= MAX_CARACTERES - 50);
+    }
+
+    campo.addEventListener("input", actualizarCampo);
+    campo.addEventListener("keydown", (evento) => {
+      if (evento.key === "Enter" && !evento.shiftKey && !evento.isComposing) {   // Enter envía; Mayús+Enter = salto de línea
+        evento.preventDefault();
+        formulario.requestSubmit();
+      }
+    });
     formulario.addEventListener("submit", (evento) => {         // "cuando se envíe el formulario…"
-      evento.preventDefault();                                   // …no recargues la página
-      const pregunta = campo.value.trim();                       // quita espacios de los lados
+      evento.preventDefault();                                  // …no recargues la página
+      const pregunta = campo.value.trim();                      // quita espacios de los lados
       if (pregunta) enviarPregunta(pregunta);
     });
 
-    // Preguntas de ejemplo: cada una enseña un comportamiento distinto del sistema
+    // ---------- ejemplos: cada uno enseña un comportamiento distinto del sistema ----------
     const EJEMPLOS = [
       { pregunta: "¿Cuántos días de vacaciones tengo al año?",
         muestra: "Usa la política vigente (v2) y no la antigua." },
@@ -117,15 +401,11 @@
     function pintarEjemplos() {
       const contenedor = document.getElementById("ejemplos");
       for (const e of EJEMPLOS) {
-        const fila = document.createElement("div");
-        const b = document.createElement("button");
-        b.type = "button";                                       // que no envíe el formulario
-        b.textContent = e.pregunta;
-        b.addEventListener("click", () => { campo.value = e.pregunta; enviarPregunta(e.pregunta); });
-        const nota = document.createElement("small");
-        nota.textContent = " " + e.muestra;
-        fila.append(b, nota);
-        contenedor.append(fila);
+        const b = crear("button", "ejemplo");
+        b.type = "button";                                      // que no envíe el formulario
+        b.append(crear("strong", "", e.pregunta), crear("span", "", e.muestra));
+        b.addEventListener("click", () => enviarPregunta(e.pregunta));
+        contenedor.append(b);
       }
     }
     pintarEjemplos();
