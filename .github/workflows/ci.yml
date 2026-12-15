@@ -93,3 +93,69 @@ jobs:
               assert r.json()["stop_reason"] == "sin_llamada", r.json()
               print("arranque sin red: OK")
           EOF
+
+  # Despliegue automatico: solo en push a main y solo si pasaron las pruebas y la imagen.
+  # Sin claves guardadas: GitHub pide un token temporal y Google lo cambia por permisos acotados
+  # (Workload Identity Federation: solo vale para este repositorio y para la rama main).
+  desplegar:
+    needs: [pruebas, imagen]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+      id-token: write            # permite pedir el token temporal a GitHub (solo este trabajo lo tiene)
+    concurrency:
+      group: desplegar           # nunca dos despliegues a la vez
+      cancel-in-progress: false
+    env:
+      IMAGEN: europe-west1-docker.pkg.dev/todoclima-rag/todoclima/api
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@v4
+
+      - name: Identificarse ante Google sin claves (token temporal)
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: projects/608778762716/locations/global/workloadIdentityPools/github/providers/github-actions
+          service_account: desplegador-ci@todoclima-rag.iam.gserviceaccount.com
+
+      - name: Preparar gcloud
+        uses: google-github-actions/setup-gcloud@v2
+
+      - name: Permitir que Docker suba imágenes al registro
+        run: gcloud auth configure-docker europe-west1-docker.pkg.dev --quiet
+
+      - name: Preparar Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Construir y subir la imagen (etiqueta = hash del commit)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: ${{ env.IMAGEN }}:${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Desplegar en Cloud Run (solo cambia la imagen; el resto de la configuración se hereda)
+        run: |
+          gcloud run deploy todoclima-api \
+            --image "$IMAGEN:${{ github.sha }}" \
+            --region europe-west1 --project todoclima-rag --quiet
+
+      - name: Comprobar la demo desplegada (sin gastar dinero)
+        run: |
+          URL=$(gcloud run services describe todoclima-api --region europe-west1 \
+                  --project todoclima-rag --format='value(status.url)')
+          echo "Demo: $URL"
+          for i in $(seq 1 30); do
+            if curl -fsS "$URL/health" > /dev/null 2>&1; then break; fi
+            sleep 5
+          done
+          curl -fsS "$URL/health"
+          respuesta=$(curl -fsS -X POST "$URL/preguntar" \
+            -H 'Content-Type: application/json' \
+            -d '{"pregunta":"Cual es la capital de Francia?"}')
+          echo "$respuesta"
+          echo "$respuesta" | grep -q '"stop_reason":"sin_llamada"'
