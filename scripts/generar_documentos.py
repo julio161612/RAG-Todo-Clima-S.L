@@ -1,4 +1,4 @@
-"""Genera todos los PDF digitales de Todo Clima S.L. (empresa ficticia) en data/pdfs/.
+"""Genera todos los PDF digitales de Todo Clima S.L. en data/pdfs/.
 
 Uso (desde la raíz del repo):
     python scripts/generar_documentos.py

@@ -1,4 +1,4 @@
-"""Hoja de garantía ESCANEADA de Todo Clima S.L. (cliente ficticio).
+"""Hoja de garantía ESCANEADA de Todo Clima S.L.
 
 Genera un PDF que solo contiene una imagen (sin capa de texto), ligeramente girada y con
 ruido, para practicar OCR. Uso: python scripts/doc_garantia.py
@@ -53,7 +53,7 @@ def dibujar():
         "2. No cubre daños por mal uso, golpes, líquidos o instalación incorrecta.",
         "3. Para solicitar la garantía hay que presentar esta hoja y la factura de compra.",
         "4. Todo Clima repara o sustituye el producto defectuoso, sin coste para el cliente.",
-        "5. Contacto: soporte@todoclima.example · Tel. 900 000 000 (ficticio).",
+        "5. Contacto: soporte@todoclima.example · Tel. 900 000 000.",
     ]
     for linea in texto:
         d.text((120, y), linea, font=fuente(30), fill=30)

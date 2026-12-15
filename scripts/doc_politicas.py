@@ -1,4 +1,4 @@
-"""Políticas internas de Todo Clima S.L. (empresa ficticia).
+"""Políticas internas de Todo Clima S.L.
 
 Documentos de longitud MEDIA: justifican chunks de tamaño MEDIO.
 La política de vacaciones existe en dos versiones (v1 caducada y v2 vigente):

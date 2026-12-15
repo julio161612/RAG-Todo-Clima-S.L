@@ -1,4 +1,4 @@
-"""Utilidades para generar los PDFs de ejemplo de Todo Clima S.L. (empresa ficticia).
+"""Utilidades para generar los PDFs de ejemplo de Todo Clima S.L.
 
 Cada página lleva una cabecera y un pie ("Página N de M") repetidos, a propósito:
 sirven para practicar la fase de limpieza de la ingesta.
@@ -114,7 +114,7 @@ def construir_pdf(ruta, cabecera, pie, bloques):
     st = _estilos()
     doc = BaseDocTemplate(ruta, pagesize=A4, leftMargin=2 * cm, rightMargin=2 * cm,
                           topMargin=2.2 * cm, bottomMargin=2.2 * cm,
-                          title=cabecera, author="Todo Clima S.L. (empresa ficticia)")
+                          title=cabecera, author="Todo Clima S.L.")
     marco = Frame(doc.leftMargin, doc.bottomMargin, doc.width, doc.height, id="m")
     doc.addPageTemplates([PageTemplate(id="p", frames=[marco])])
 

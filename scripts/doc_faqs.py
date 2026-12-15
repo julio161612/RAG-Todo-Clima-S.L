@@ -1,4 +1,4 @@
-"""FAQ de atención al cliente de Todo Clima S.L. (empresa ficticia).
+"""FAQ de atención al cliente de Todo Clima S.L.
 
 Documento CORTO con preguntas independientes: justifica chunks PEQUEÑOS.
 """
