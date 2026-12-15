@@ -4,6 +4,7 @@ from pathlib import Path
 
 from langchain_core.embeddings import Embeddings
 
+from comun.cpu import hilos_disponibles
 from ingesta import config
 
 
@@ -12,7 +13,8 @@ class EmbeddingsLocales(Embeddings):
 
     def __init__(self, modelo: str, carpeta_modelos: Path):
         from fastembed import TextEmbedding      # import aquí: solo se carga si se usa el modo local
-        self._modelo = TextEmbedding(model_name=modelo, cache_dir=str(carpeta_modelos))
+        self._modelo = TextEmbedding(model_name=modelo, cache_dir=str(carpeta_modelos),
+                                     threads=hilos_disponibles())
 
     def embed_documents(self, texts: list[str]) -> list[list[float]]:
         return [vector.tolist() for vector in self._modelo.passage_embed(texts)]

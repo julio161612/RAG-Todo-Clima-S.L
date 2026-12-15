@@ -1,6 +1,7 @@
 import logging
 import os
 import time
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from pathlib import Path
@@ -21,10 +22,16 @@ async def ciclo_de_vida(app: FastAPI):
     load_dotenv(config.RAIZ / ".env")
     if not os.getenv("ANTHROPIC_API_KEY"):
         raise RuntimeError("Falta ANTHROPIC_API_KEY. Escríbela en tu archivo .env")
-    app.state.db = abrir_indice()                 # una sola vez
+    with ThreadPoolExecutor(max_workers=3) as pool:   # lo pesado es leer disco: así se lee a la vez
+        pendiente_db = pool.submit(abrir_indice)      # índice + modelo de embeddings
+        pendiente_chunks = pool.submit(cargar_chunks)     # texto para BM25
+        pendiente_reranker = pool.submit(cargar_reranker)     # 0,57 GB
+        app.state.db = pendiente_db.result()          # una sola vez cada uno
+        app.state.chunks = pendiente_chunks.result()
+        app.state.reranker = pendiente_reranker.result()
     app.state.cliente = anthropic.Anthropic()     # una sola vez
-    app.state.chunks = cargar_chunks()            # una sola vez (texto para BM25)
-    app.state.reranker = cargar_reranker()        # una sola vez (~2 s, 0,57 GB)
+    app.state.db.similarity_search("calentamiento", k=1)           # primera inferencia de cada modelo
+    list(app.state.reranker.rerank("calentamiento", ["calentamiento"]))   # (así la 1.ª pregunta real no la paga)
     app.state.registros_visitantes = {}           # IP -> instantes de sus preguntas recientes
     app.state.limite_visitante = (config.LIMITE_PREGUNTAS_VISITANTE, config.VENTANA_VISITANTE_S)
     app.state.limite_diario = {}                  # {"dia": ..., "usadas": ...}

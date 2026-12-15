@@ -1,6 +1,7 @@
 import argparse
 import os
 import re
+import time
 from pathlib import Path
 
 import anthropic
@@ -9,6 +10,7 @@ from langchain_core.documents import Document
 
 from app.busqueda import detectar_producto, filtrar_por_puntuacion, recuperar_hibrido, reordenar
 from comun.archivos import leer_chunks, leer_json
+from comun.cpu import hilos_disponibles
 from comun.embeddings import crear_embeddings
 from ingesta import config
 
@@ -54,7 +56,9 @@ def cargar_chunks(dir_indice: Path | None = None) -> list[dict]:
 def cargar_reranker():
     """Crea el cross-encoder una sola vez (tarda unos segundos; descarga el modelo si falta)."""
     from fastembed.rerank.cross_encoder import TextCrossEncoder
-    return TextCrossEncoder(config.MODELO_RERANKER, cache_dir=str(config.DIR_MODELOS))
+    hilos = hilos_disponibles()
+    print(f"  (reranker con {hilos} hilos)")
+    return TextCrossEncoder(config.MODELO_RERANKER, cache_dir=str(config.DIR_MODELOS), threads=hilos)
 
 
 def recuperar(db: Chroma, pregunta: str, k: int = 4,
@@ -90,8 +94,13 @@ def construir_contexto(resultados: list[tuple[Document, float]]) -> tuple[str, d
 
 def preguntar(pregunta: str, db: Chroma, cliente: anthropic.Anthropic,
               chunks: list[dict], reranker, permiso_llamada=None) -> dict:
+    inicio = time.perf_counter()
     candidatos = recuperar_candidatos(db, chunks, pregunta)
+    t_busqueda = time.perf_counter()
     relevantes = filtrar_por_puntuacion(reordenar(reranker, pregunta, candidatos))
+    t_reranker = time.perf_counter()
+    print(f"tiempos: busqueda={t_busqueda - inicio:.2f}s reranker={t_reranker - t_busqueda:.2f}s "
+          f"pares={len(candidatos)}", flush=True)         # va al registro de Cloud Run: dónde se va el tiempo
     if not relevantes:                                   # sin evidencia: ni se llama a Claude
         return {"respuesta": SIN_INFORMACION, "fuentes": {},
                 "tokens": {"entrada": 0, "salida": 0}, "stop_reason": "sin_llamada"}
@@ -103,6 +112,8 @@ def preguntar(pregunta: str, db: Chroma, cliente: anthropic.Anthropic,
     r = cliente.messages.create(model=config.MODELO_LLM, max_tokens=1024,
                                 system=SYSTEM_PROMPT,
                                 messages=[{"role": "user", "content": usuario}])
+    print(f"tiempos: claude={time.perf_counter() - t_reranker:.2f}s tokens={r.usage.input_tokens}+{r.usage.output_tokens}",
+          flush=True)
     texto = "".join(b.text for b in r.content if b.type == "text")
     return {"respuesta": texto, "fuentes": fuentes,
             "tokens": {"entrada": r.usage.input_tokens, "salida": r.usage.output_tokens},
